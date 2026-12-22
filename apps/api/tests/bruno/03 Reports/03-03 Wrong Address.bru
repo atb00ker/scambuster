@@ -1,0 +1,32 @@
+meta {
+  name: 03-03 Wrong Address
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/reports/preview
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "link": "nothing",
+    "bank": "Example Bank",
+    "receivedAt": "2026-12-22T15:00:00+05:30",
+    "arrival": "sms",
+    "description": "It asked for my OTP. I had typed 4111 1111 1111 1111."
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.field: eq link
+}
+
+docs {
+  **Endpoint:** `POST /api/v1/reports/preview`
+
+  **This test verifies:** the error names the field.
+}

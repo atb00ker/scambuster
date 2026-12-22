@@ -1,0 +1,79 @@
+// Dependency boundaries between workspace crates, checked by `pnpm boundaries`
+// (scripts/boundaries.mjs). Cargo already limits a crate to what its Cargo.toml lists; these
+// rules stop the wrong entries from being added there.
+//
+// `from` is a crate name; `to` lists crates it must not depend on directly (normal or build
+// dependencies; dev-dependencies are only compiled for tests and are not checked).
+//
+// `deny.toml` bans HTTP clients and DNS resolvers from the whole dependency tree, so no crate can
+// contact a reported address.
+
+/** @type {{ forbidden: { name: string, severity: "error" | "warn", comment: string, from: string, to: string[] }[] }} */
+export default {
+  forbidden: [
+    {
+      name: "core-no-infrastructure",
+      severity: "error",
+      comment:
+        "packages/core must not depend on apps, contracts, adapters, a runtime, or HTTP, image and logging implementations",
+      from: "scambuster-core",
+      to: [
+        "scambuster-api",
+        "scambuster-contracts",
+        "scambuster-images",
+        "scambuster-logger",
+        "scambuster-middleware",
+        "axum",
+        "hyper",
+        "image",
+        "tokio",
+        "tower",
+        "tower-http",
+        "tracing-subscriber",
+        "utoipa",
+      ],
+    },
+    {
+      name: "images-only-core",
+      severity: "error",
+      comment:
+        "packages/images implements a core port and must not depend on apps, contracts, or HTTP",
+      from: "scambuster-images",
+      to: [
+        "scambuster-api",
+        "scambuster-contracts",
+        "scambuster-middleware",
+        "axum",
+        "hyper",
+        "utoipa",
+      ],
+    },
+    {
+      name: "middleware-no-adapters",
+      severity: "error",
+      comment: "packages/middleware must not depend on packages/images or apps",
+      from: "scambuster-middleware",
+      to: ["scambuster-api", "scambuster-images"],
+    },
+    {
+      name: "logger-only-core",
+      severity: "error",
+      comment: "packages/logger must not depend on apps, contracts, or other adapters",
+      from: "scambuster-logger",
+      to: [
+        "scambuster-api",
+        "scambuster-contracts",
+        "scambuster-images",
+        "scambuster-middleware",
+        "axum",
+      ],
+    },
+    {
+      name: "contracts-no-infrastructure",
+      severity: "error",
+      comment: "packages/contracts must stay transport-agnostic (no core, apps, adapters, or axum)",
+      from: "scambuster-contracts",
+      to: ["scambuster-api", "scambuster-core", "scambuster-images", "axum"],
+    },
+  ],
+};
