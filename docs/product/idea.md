@@ -1,0 +1,1 @@
+Reduce harm from bank-impersonation phishing in India, especially for people who may mistake a convincing fake sign-in page for their bank. Keep the project personal rather than under host39. Use evidence, warning and authorized reporting, not interference with third-party infrastructure.
