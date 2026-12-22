@@ -1,8 +1,9 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@web/api/query";
 import { ErrorBoundary } from "@web/components/Error/ErrorBoundary";
-import { Layout } from "@web/components/Layout/Base";
-import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
+import { DraftProvider } from "@web/report/DraftContext";
 import { AppRouter } from "@web/routes";
-import React, { Suspense } from "react";
+import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
@@ -10,15 +11,15 @@ const container = document.getElementById("root");
 if (container) {
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
-      <BrowserRouter>
-        <ErrorBoundary>
-          <Layout>
-            <Suspense fallback={<DefaultLoading />}>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <DraftProvider>
               <AppRouter />
-            </Suspense>
-          </Layout>
-        </ErrorBoundary>
-      </BrowserRouter>
+            </DraftProvider>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </QueryClientProvider>
     </React.StrictMode>
   );
 }

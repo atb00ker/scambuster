@@ -1,34 +1,42 @@
-import type { ButtonHTMLAttributes, FC, PropsWithChildren } from "react";
+import type { ButtonHTMLAttributes, FC } from "react";
+import { Link, type LinkProps } from "react-router-dom";
 
-type ButtonVariant = "blue" | "red" | "white";
+type ButtonVariant = "primary" | "secondary";
+
+const BASE_CLASSES =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary: "bg-accent text-on-accent enabled:hover:bg-accent-hover [a]:hover:bg-accent-hover",
+  secondary: "border border-edge bg-surface text-fg enabled:hover:bg-raised [a]:hover:bg-raised",
+};
 
 type ButtonProps = {
   variant?: ButtonVariant;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const BASE_CLASSES =
-  "inline-flex items-center justify-center rounded-xs px-4 py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60";
-
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  blue: "bg-blue-500 text-white hover:bg-blue-600",
-  red: "bg-red-500 text-white hover:bg-red-600",
-  white: "bg-white text-slate-900 hover:bg-slate-50",
-};
-
-const Button: FC<PropsWithChildren<ButtonProps>> = ({
-  children,
-  className,
-  variant = "blue",
+const Button: FC<ButtonProps> = ({
+  className = "",
+  variant = "primary",
   type = "button",
   ...rest
 }) => (
   <button
     type={type}
-    className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className ?? ""}`}
+    className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className}`}
     {...rest}
-  >
-    {children}
-  </button>
+  />
 );
+
+type ButtonLinkProps = {
+  variant?: ButtonVariant;
+} & LinkProps;
+
+/** A link to another screen that looks like a button. */
+export const ButtonLink: FC<ButtonLinkProps> = ({
+  className = "",
+  variant = "primary",
+  ...rest
+}) => <Link className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${className}`} {...rest} />;
 
 export default Button;
