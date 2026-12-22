@@ -1,8 +1,130 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
+
+/*
+ * Color tokens. Each is a light-dark() pair that follows the system scheme. Components use the
+ * token utilities (bg-canvas, text-fg, border-line, ...) and never pick light or dark themselves.
+ */
+@theme {
+  --color-canvas: light-dark(#fbf6f0, #151a1f);
+  --color-surface: light-dark(#ffffff, #1d242b);
+  --color-raised: light-dark(#f4eae1, #26303a);
+  --color-line: light-dark(#e3d5c8, #3a4753);
+  /* Edges of controls, which need more contrast than a divider. */
+  --color-edge: light-dark(#8d8379, #7f8d99);
+  --color-fg: light-dark(#22303b, #f1ece6);
+  --color-muted: light-dark(#55626d, #aab5be);
+  --color-accent: light-dark(#b4453b, #ee9088);
+  --color-accent-hover: light-dark(#98372e, #f4aca5);
+  --color-on-accent: light-dark(#ffffff, #22120f);
+  --color-tint: light-dark(#faeae6, #38282a);
+  --color-ok: light-dark(#1f6f4f, #7fd6ae);
+  --color-band: light-dark(#22303b, #0d1115);
+  --color-on-band: #f7f1ea;
+  --color-hook: #d9645a;
+  --font-sans:
+    "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+  accent-color: var(--color-accent);
+}
 
 body {
   margin: 0;
-  color: #0f172a;
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  background-color: #f5f5f5;
+  background-color: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .page-title {
+    @apply text-3xl leading-tight font-bold tracking-tight sm:text-4xl;
+  }
+
+  .section-title {
+    @apply text-xl leading-snug font-bold sm:text-2xl;
+  }
+
+  .panel {
+    @apply rounded-xl border border-line bg-surface p-5 sm:p-6;
+  }
+
+  .text-link {
+    @apply font-semibold text-accent underline underline-offset-4 hover:text-accent-hover;
+  }
+
+  .field-label {
+    @apply block font-semibold;
+  }
+
+  .field-hint {
+    @apply mt-1 text-sm text-muted;
+  }
+
+  .field-input {
+    @apply mt-2 block min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-fg placeholder:text-muted aria-invalid:border-2 aria-invalid:border-accent;
+  }
+
+  .field-error {
+    @apply mt-2 font-semibold text-accent;
+  }
+
+  /* A radio or checkbox drawn as a card. The input stays visible and focusable. */
+  .choice {
+    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-edge bg-surface px-3.5 py-2.5 hover:bg-raised has-checked:border-accent has-checked:bg-tint has-checked:font-semibold;
+
+    & > input {
+      @apply size-5 shrink-0;
+    }
+  }
+
+  /* An address or message from a scam. Always plain text, never a link. */
+  .specimen {
+    @apply font-mono text-[0.95em] wrap-anywhere;
+  }
+}
+
+/* The loader: the hook swings from its eye. It fades in late, so a quick start does not flash. */
+.hook-swing {
+  transform-origin: 72px 46px;
+  animation: hook-swing 1.6s ease-in-out infinite alternate;
+}
+
+.app-loading {
+  animation: app-loading 0.3s 0.25s both;
+}
+
+@keyframes hook-swing {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes app-loading {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hook-swing {
+    animation: none;
+  }
 }
