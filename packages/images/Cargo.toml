@@ -1,0 +1,17 @@
+[package]
+name = "scambuster-images"
+description = "Cleans screenshots: paints over hidden areas and drops all metadata."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait = { workspace = true }
+image = { workspace = true, features = ["jpeg", "png", "webp"] }
+scambuster-core = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
+
+[lints]
+workspace = true

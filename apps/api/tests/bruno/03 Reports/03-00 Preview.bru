@@ -1,0 +1,35 @@
+meta {
+  name: 03-00 Preview
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/reports/preview
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "link": "https://examplebank-kyc.example/login?id=77",
+    "bank": "Example Bank",
+    "receivedAt": "2026-12-22T15:00:00+05:30",
+    "arrival": "sms",
+    "description": "It asked for my OTP. I had typed 4111 1111 1111 1111."
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.headers["cache-control"]: eq no-store
+  res.body.data.address: eq hxxps://examplebank-kyc[.]example/login?id=[removed]
+  res.body.data.text: notContains 4111
+  res.body.data.removed: isArray
+}
+
+docs {
+  **Endpoint:** `POST /api/v1/reports/preview`
+
+  **This test verifies:** private details are removed and the address cannot be opened by accident.
+}
