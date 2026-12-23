@@ -24,19 +24,6 @@ pub enum PrivateDetail {
 }
 
 impl PrivateDetail {
-    pub const ALL: [Self; 10] = [
-        Self::Password,
-        Self::Code,
-        Self::CardNumber,
-        Self::AadhaarNumber,
-        Self::Pan,
-        Self::AccountNumber,
-        Self::PhoneNumber,
-        Self::EmailAddress,
-        Self::UpiId,
-        Self::AddressDetail,
-    ];
-
     pub fn label(self) -> &'static str {
         match self {
             Self::Password => "password",
@@ -64,11 +51,11 @@ fn pattern(source: &str) -> Regex {
 }
 
 static PASSWORD: LazyLock<Regex> = LazyLock::new(|| {
-    pattern(r"(?i)\b(password|passcode|passwd|pwd)(\s*(?:\b(?:is|was)\b|[:=])\s*)([^\s,;]+)")
+    pattern(r"(?i)\b(password|passcode|passwd|pwd)((?:\s*(?:\b(?:is|was)\b|[:=-]))+\s*)([^\s,;]+)")
 });
-/// A sentence that talks about a one-time code, a PIN or a CVV.
+/// A sentence that talks about a one-time code, a PIN or a CVV. The dot of "OTP no. 123456" does not end it.
 static CODE_SENTENCE: LazyLock<Regex> =
-    LazyLock::new(|| pattern(r"(?i)[^.!?\n]*\b(?:otp|m?pin|cvv|cvc|code)\b[^.!?\n]*"));
+    LazyLock::new(|| pattern(r"(?i)[^.!?\n]*\b(?:otp|m?pin|cvv|cvc|code)\b(?:\bno\.|[^.!?\n])*"));
 /// A short number. An amount or a date, which is left alone, is in the first group.
 static SHORT_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
     pattern(
@@ -260,6 +247,21 @@ mod tests {
                 "password: hunter2",
                 "password: [password removed]",
                 PrivateDetail::Password,
+            ),
+            (
+                "password is: hunter2",
+                "password is: [password removed]",
+                PrivateDetail::Password,
+            ),
+            (
+                "pwd:- hunter2",
+                "pwd:- [password removed]",
+                PrivateDetail::Password,
+            ),
+            (
+                "gave the CVV no. 123",
+                "gave the CVV no. [code or PIN removed]",
+                PrivateDetail::Code,
             ),
             (
                 "the password is hunter2",

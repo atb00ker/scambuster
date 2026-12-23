@@ -104,8 +104,9 @@ impl ReportStore for FileStore {
             let mut deleted = 0;
             for entry in fs::read_dir(folder)? {
                 let path = entry?.path();
-                if submitted_at(&path).is_some_and(|time| time < limit) {
-                    fs::remove_file(&path)?;
+                if submitted_at(&path).is_some_and(|time| time < limit)
+                    && present(fs::remove_file(&path))?.is_some()
+                {
                     deleted += 1;
                 }
             }
@@ -141,8 +142,18 @@ fn write(folder: &Path, name: &str, content: &[u8]) -> io::Result<()> {
 
 fn total(folder: &Path) -> io::Result<u64> {
     fs::read_dir(folder)?.try_fold(0_u64, |total, entry| {
-        Ok(total.saturating_add(entry?.metadata()?.len()))
+        let size = present(entry?.metadata())?.map_or(0, |metadata| metadata.len());
+        Ok(total.saturating_add(size))
     })
+}
+
+/// `None` for a file the owner deleted since the folder was listed.
+fn present<T>(result: io::Result<T>) -> io::Result<Option<T>> {
+    match result {
+        Ok(value) => Ok(Some(value)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 /// The time in the name of a file this store wrote, and `None` for every other file.
@@ -235,6 +246,13 @@ mod tests {
         assert_eq!(store.delete_before(limit).await.expect("deletes"), 1);
         assert_eq!(folder.files().len(), 2);
         assert_eq!(store.delete_before(limit).await.expect("deletes"), 0);
+    }
+
+    #[test]
+    fn a_file_the_owner_just_deleted_is_no_failure() {
+        let missing = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        assert!(matches!(present(fs::remove_file(&missing)), Ok(None)));
+        assert!(present(fs::read_dir(std::env::temp_dir().join("\0"))).is_err());
     }
 
     #[tokio::test]

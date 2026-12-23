@@ -20,6 +20,7 @@ const REMOVED: &str = "[removed]";
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Link {
     url: Url,
+    /// In lowercase ASCII, as a browser would look it up.
     host: String,
 }
 
@@ -54,11 +55,6 @@ impl Link {
             _ => return Err(invalid()),
         };
         Ok(Self { url, host })
-    }
-
-    /// The host in lowercase ASCII, as a browser would look it up.
-    pub fn host(&self) -> &str {
-        &self.host
     }
 
     /// The host in a form that no program turns into a link.
