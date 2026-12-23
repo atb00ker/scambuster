@@ -87,6 +87,7 @@ curl -s http://localhost:3000/api/v1/reports \
 
 - [Idea](./docs/product/idea.md), [requirements](./docs/product/requirements.md), [scope](./docs/product/scope.md) and [coverage](./docs/product/coverage.md)
 - [Decisions](./docs/adr/README.md)
+- [Data on the server](./docs/server-data.md), with every stored field and who reads it
 - [Environment variables](./docs/env.md), [deployment](./docs/deployment-container.md), [OpenAPI](./docs/openapi.md) and [dependency updates](./docs/dependency-updates.md)
 - [Development guidance](./CLAUDE.md)
 
