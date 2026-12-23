@@ -11,8 +11,8 @@ const NotFoundPage: FC = () => (
     <img src={notFoundIllustration} alt="" className="mx-auto mb-8 h-48 w-auto sm:h-64" />
     <h1 className="page-title">Page Not Found</h1>
     <p className="mt-3 text-muted">This page does not exist or has moved.</p>
-    <ButtonLink to={path.home} className="mt-6">
-      Go Home
+    <ButtonLink to={path.report} className="mt-6">
+      Report A Link
     </ButtonLink>
   </CenteredPage>
 );

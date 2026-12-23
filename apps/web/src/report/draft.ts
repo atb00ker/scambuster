@@ -1,12 +1,4 @@
-import type {
-  ArrivalDto,
-  BankDto,
-  DemonstrationDto,
-  HiddenAreaDto,
-  ObservationDto,
-  ReportRequest,
-} from "@scambuster/contracts";
-import path from "@web/routes/path";
+import type { ArrivalDto, HiddenAreaDto, ReportRequest } from "@scambuster/contracts";
 
 export type Picture = {
   file: File;
@@ -18,34 +10,18 @@ export type Picture = {
 /** What the person filled in so far. It lives in memory only and is gone after a reload. */
 export type Draft = {
   link: string;
-  /** The id of a listed bank, or a name the person typed. */
+  /** The id of a listed bank, `OTHER_BANK`, or empty. */
   bank: string;
+  /** The name the person typed for a bank that is not listed. */
+  otherBank: string;
+  arrival: ArrivalDto | "";
   /** The time in the person's own zone, as a `datetime-local` input holds it. */
   receivedAt: string;
-  arrival: ArrivalDto | null;
-  sender: string;
-  observations: ObservationDto[];
-  description: string;
-  suspicion: string;
-  keepLinkDetails: boolean;
+  note: string;
   picture: Picture | null;
-  /** Filled from a fictional example, so it must not be sent to anyone. */
-  example: boolean;
 };
 
-export const EMPTY_DRAFT: Draft = {
-  link: "",
-  bank: "",
-  receivedAt: "",
-  arrival: null,
-  sender: "",
-  observations: [],
-  description: "",
-  suspicion: "",
-  keepLinkDetails: false,
-  picture: null,
-  example: false,
-};
+export const OTHER_BANK = "other";
 
 export const ARRIVAL_LABELS: Record<ArrivalDto, string> = {
   sms: "SMS",
@@ -53,19 +29,8 @@ export const ARRIVAL_LABELS: Record<ArrivalDto, string> = {
   email: "Email",
   phoneCall: "Phone Call",
   socialMedia: "Social Media",
-  searchResult: "Search or Ad",
+  searchResult: "Search Or Ad",
   other: "Another Way",
-};
-
-export const OBSERVATION_LABELS: Record<ObservationDto, string> = {
-  looksLikeBank: "It used the bank's name, logo or design",
-  asksPassword: "It asked for a net banking user name or password",
-  asksCode: "It asked for an OTP, PIN or CVV",
-  asksCard: "It asked for a card number",
-  asksIdentity: "It asked for Aadhaar, PAN or KYC details",
-  asksApp: "It asked me to install an app",
-  threatensBlock: "It said my account or card would be blocked",
-  promisesReward: "It promised a reward, refund or points",
 };
 
 /** `date` as a `datetime-local` input holds it, in the person's own zone. */
@@ -75,34 +40,17 @@ export function localTime(date: Date): string {
   return `${day}T${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-export function hasContent(draft: Draft): boolean {
-  return Object.entries(draft).some(
-    ([name, value]) => name !== "example" && (Array.isArray(value) ? value.length > 0 : value)
-  );
-}
-
-export function exampleDraft({ report }: DemonstrationDto): Draft {
+/** An empty form, with the time set to now. */
+export function emptyDraft(): Draft {
   return {
-    ...EMPTY_DRAFT,
-    link: report.link,
-    bank: report.bank,
-    receivedAt: localTime(new Date(report.receivedAt)),
-    arrival: report.arrival,
-    sender: report.sender ?? "",
-    observations: report.observations ?? [],
-    description: report.description ?? "",
-    suspicion: report.suspicion ?? "",
-    example: true,
+    link: "",
+    bank: "",
+    otherBank: "",
+    arrival: "",
+    receivedAt: localTime(new Date()),
+    note: "",
+    picture: null,
   };
-}
-
-/** `true` once the first step holds everything a report needs. */
-export function isReady(draft: Draft): draft is Draft & { arrival: ArrivalDto } {
-  return Boolean(draft.link.trim() && draft.bank.trim() && draft.receivedAt && draft.arrival);
-}
-
-export function isListed(bank: string, banks: BankDto[]): boolean {
-  return banks.some(({ id }) => id === bank);
 }
 
 async function base64(file: File): Promise<string> {
@@ -115,29 +63,16 @@ async function base64(file: File): Promise<string> {
   return address.slice(address.indexOf(",") + 1);
 }
 
-export async function reportRequest(
-  draft: Draft & { arrival: ArrivalDto }
-): Promise<ReportRequest> {
+export async function reportRequest(draft: Draft, arrival: ArrivalDto): Promise<ReportRequest> {
   const { picture } = draft;
   return {
     link: draft.link,
-    bank: draft.bank,
+    bank: draft.bank === OTHER_BANK ? draft.otherBank : draft.bank,
     receivedAt: new Date(draft.receivedAt).toISOString(),
-    arrival: draft.arrival,
-    sender: draft.sender,
-    observations: draft.observations,
-    description: draft.description,
-    suspicion: draft.suspicion,
-    keepLinkDetails: draft.keepLinkDetails,
+    arrival,
+    note: draft.note,
     ...(picture && {
       screenshot: { data: await base64(picture.file), hiddenAreas: picture.hiddenAreas },
     }),
   };
-}
-
-/** The step where a field the API refused can be corrected. */
-export function fieldStep(field: string): string {
-  if (field === "screenshot") return path.reportScreenshot;
-  if (field === "description" || field === "suspicion") return path.reportDetails;
-  return path.report;
 }

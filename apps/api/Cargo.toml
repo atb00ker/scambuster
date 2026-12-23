@@ -24,6 +24,7 @@ scambuster-core = { workspace = true }
 scambuster-images = { workspace = true }
 scambuster-logger = { workspace = true }
 scambuster-middleware = { workspace = true }
+scambuster-storage = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true, features = ["limit", "util"] }
@@ -33,6 +34,7 @@ utoipa-axum = { workspace = true }
 utoipa-swagger-ui = { workspace = true, optional = true }
 
 [dev-dependencies]
+async-trait = { workspace = true }
 http-body-util = { workspace = true }
 image = { workspace = true, features = ["png"] }
 serde_json = { workspace = true }

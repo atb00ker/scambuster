@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The rules that matter here decide what is removed from a report, what counts as a clue and which contact is shown. They must be easy to read and test without a server. The structure follows the [shared template](https://github.com/atb00ker/template-rust-init), without its database and authentication ([ADR-002](./002-no-accounts-and-nothing-stored.md)).
+The rules that matter here decide what is removed from a report, what counts as a clue and which contact is shown. They must be easy to read and test without a server. The structure follows the [shared template](https://github.com/atb00ker/template-rust-init), without its database and authentication ([ADR-005](./005-reports-kept-for-the-owner.md)).
 
 ## Decision
 

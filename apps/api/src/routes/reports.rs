@@ -1,15 +1,11 @@
-//! Prepares a report from what a person noticed. Both routes work on the request alone: they store
-//! nothing, send nothing and never open the reported address.
+//! Takes in a report and stores it for the owner. No route returns a stored report, and nothing here
+//! opens the reported address.
 
 use axum::Json;
 use axum::extract::{DefaultBodyLimit, State};
-use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
-use axum::response::{IntoResponse, Response};
+use axum::http::StatusCode;
 use jiff::Timestamp;
-use scambuster_contracts::{
-    DetailsResponse, ErrorResponse, ExportFormat, ExportRequest, ReportDto, ReportRequest,
-};
-use scambuster_core::DomainError;
+use scambuster_contracts::{DetailsResponse, ErrorResponse, ReportRequest, SubmittedDto};
 use scambuster_middleware::{HttpError, JsonBody};
 use tower::limit::GlobalConcurrencyLimitLayer;
 use utoipa_axum::router::OpenApiRouter;
@@ -20,88 +16,37 @@ use crate::routes::convert;
 
 /// Room for a 5 MB screenshot in base64 and the text around it.
 const BODY_MAX: usize = 7 * 1024 * 1024 + 64 * 1024;
-/// Reports read or prepared at once. Each can hold about 15 MB, so this bounds the memory; others wait
+/// Reports read or stored at once. Each can hold about 15 MB, so this bounds the memory; others wait
 /// and end with `408` at the request deadline.
 const CONCURRENT_MAX: usize = 20;
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
-        .routes(routes!(preview))
-        .routes(routes!(export))
+        .routes(routes!(submit))
         .layer(DefaultBodyLimit::max(BODY_MAX))
         .layer(GlobalConcurrencyLimitLayer::new(CONCURRENT_MAX))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/reports/preview",
+    path = "/api/v1/reports",
     tag = "reports",
     request_body = ReportRequest,
     responses(
-        (status = OK, description = "The report to review", body = DetailsResponse<ReportDto>),
-        (status = BAD_REQUEST, description = "A field is wrong", body = ErrorResponse),
-        (status = PAYLOAD_TOO_LARGE, description = "The screenshot is too large", body = ErrorResponse)
-    )
-)]
-pub async fn preview(
-    State(state): State<AppState>,
-    JsonBody(request): JsonBody<ReportRequest>,
-) -> Result<Json<DetailsResponse<ReportDto>>, HttpError> {
-    let draft = convert::draft(request)?;
-    let report = state.reports.prepare(draft, Timestamp::now()).await?;
-    Ok(Json(DetailsResponse {
-        data: convert::report(report),
-    }))
-}
-
-#[utoipa::path(
-    post,
-    path = "/api/v1/reports/export",
-    tag = "reports",
-    request_body = ExportRequest,
-    responses(
-        (status = OK, description = "The report as a file", content(
-            (String = "text/plain"),
-            (String = "text/html")
-        )),
+        (status = CREATED, description = "The report is stored", body = DetailsResponse<SubmittedDto>),
         (status = BAD_REQUEST, description = "A field is wrong", body = ErrorResponse),
         (status = PAYLOAD_TOO_LARGE, description = "The screenshot is too large", body = ErrorResponse),
-        (status = UNPROCESSABLE_ENTITY, description = "The reporter has not reviewed the report", body = ErrorResponse)
+        (status = UNPROCESSABLE_ENTITY, description = "The store is full", body = ErrorResponse)
     )
 )]
-pub async fn export(
+pub async fn submit(
     State(state): State<AppState>,
-    JsonBody(request): JsonBody<ExportRequest>,
-) -> Result<Response, HttpError> {
-    if !request.reviewed {
-        return Err(DomainError::business_rule(
-            "Read the report before you export it.",
-            "REVIEW_REQUIRED",
-        )
-        .into());
-    }
-    let draft = convert::draft(request.report)?;
-    let report = state.reports.prepare(draft, Timestamp::now()).await?;
-    let (media_type, disposition, file) = match request.format {
-        ExportFormat::Text => (
-            "text/plain; charset=utf-8",
-            "attachment; filename=\"phishing-report.txt\"",
-            report.text(),
-        ),
-        ExportFormat::Html => (
-            "text/html; charset=utf-8",
-            "attachment; filename=\"phishing-report.html\"",
-            report.html(),
-        ),
-    };
-    Ok((
-        [
-            (CONTENT_TYPE, media_type),
-            (CONTENT_DISPOSITION, disposition),
-        ],
-        file,
-    )
-        .into_response())
+    JsonBody(request): JsonBody<ReportRequest>,
+) -> Result<(StatusCode, Json<DetailsResponse<SubmittedDto>>), HttpError> {
+    let draft = convert::draft(request)?;
+    let submitted = state.reports.submit(draft, Timestamp::now()).await?;
+    let data = convert::submitted(submitted);
+    Ok((StatusCode::CREATED, Json(DetailsResponse { data })))
 }
 
 #[cfg(test)]
@@ -120,8 +65,10 @@ mod tests {
     use image::{ImageFormat, RgbImage};
     use serde_json::{Value, json};
 
-    use crate::helpers::testing::{app, get, post, send};
+    use crate::helpers::testing::{app, app_and_store, get, post, send};
     use crate::routes::reports::CONCURRENT_MAX;
+
+    const REPORTS: &str = "/api/v1/reports";
 
     /// A body that never arrives.
     struct Unfinished;
@@ -144,8 +91,7 @@ mod tests {
             "bank": "Example Bank",
             "receivedAt": "2026-12-22T15:00:00+05:30",
             "arrival": "sms",
-            "observations": ["asksCode"],
-            "description": "It asked for my OTP. I had typed 4111 1111 1111 1111."
+            "note": "It asked for my OTP. I had typed 4111 1111 1111 1111."
         })
     }
 
@@ -164,53 +110,36 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn previews_a_report_without_private_details() {
+    async fn stores_a_report_without_private_details() {
         let request = with(
             "screenshot",
             json!({ "data": picture(), "hiddenAreas": [{ "left": 0, "top": 0, "width": 8, "height": 8 }] }),
         );
-        let response = post(app(), "/api/v1/reports/preview", &request).await;
-        assert_eq!(response.status, StatusCode::OK, "{}", response.body);
+        let (app, store) = app_and_store();
+        let response = post(app, REPORTS, &request).await;
+        assert_eq!(response.status, StatusCode::CREATED, "{}", response.body);
         assert_eq!(response.headers["cache-control"], "no-store");
-        let data = &response.body["data"];
+        let channels = &response.body["data"]["channels"];
+        assert_eq!(channels[0]["name"], "Example Bank");
+        assert_eq!(channels[0]["contact"], Value::Null);
+
+        let reports = store.reports();
+        assert_eq!(reports.len(), 1);
         assert_eq!(
-            data["address"],
+            reports[0].address,
             "hxxps://examplebank-kyc[.]example/login?id=[removed]"
         );
-        assert_eq!(
-            data["removed"],
-            json!(["card number", "part of the address"])
-        );
-        assert_eq!(data["screenshot"]["mediaType"], "image/jpeg");
-        assert_eq!(data["screenshot"]["width"], 16);
-        assert_eq!(data["channels"][0]["email"], Value::Null);
-        assert!(!response.body.to_string().contains("4111"));
+        assert_eq!(reports[0].screenshot.as_ref().map(|it| it.width), Some(16));
+        assert!(!reports[0].html().contains("4111"));
     }
 
     #[tokio::test]
-    async fn exports_only_after_a_review() {
-        let export = |format: &str, reviewed: bool| json!({ "report": request(), "format": format, "reviewed": reviewed });
-        let refused = post(app(), "/api/v1/reports/export", &export("text", false)).await;
-        assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(refused.body["code"], "REVIEW_REQUIRED");
-
-        for (format, media_type, start) in [
-            (
-                "text",
-                "text/plain; charset=utf-8",
-                "Suspected fake Example Bank page",
-            ),
-            ("html", "text/html; charset=utf-8", "<!doctype html>"),
-        ] {
-            let file = post(app(), "/api/v1/reports/export", &export(format, true)).await;
-            assert_eq!(file.status, StatusCode::OK);
-            assert_eq!(file.headers["content-type"], media_type);
-            let disposition = file.headers["content-disposition"].to_str().expect("ascii");
-            assert!(disposition.starts_with("attachment"));
-            let text = String::from_utf8(file.bytes.to_vec()).expect("text");
-            assert!(text.starts_with(start), "{text}");
-            assert!(!text.contains("4111"));
-        }
+    async fn never_thanks_for_a_report_that_was_not_stored() {
+        let (app, store) = app_and_store();
+        store.fail();
+        let response = post(app, REPORTS, &request()).await;
+        assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(response.body["data"], Value::Null);
     }
 
     #[tokio::test]
@@ -226,7 +155,7 @@ mod tests {
             ),
             ("password", json!("hunter2"), Value::Null),
         ] {
-            let response = post(app(), "/api/v1/reports/preview", &with(name, value)).await;
+            let response = post(app(), REPORTS, &with(name, value)).await;
             assert_eq!(response.status, StatusCode::BAD_REQUEST, "{name}");
             assert_eq!(response.body["field"], field, "{name}");
         }
@@ -235,9 +164,8 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn makes_a_report_wait_while_too_many_are_open() {
         let app = app();
-        for index in 0..CONCURRENT_MAX {
-            let uri = ["/api/v1/reports/preview", "/api/v1/reports/export"][index % 2];
-            let request = Request::post(uri)
+        for _ in 0..CONCURRENT_MAX {
+            let request = Request::post(REPORTS)
                 .header("content-type", "application/json")
                 .body(Body::new(Unfinished))
                 .expect("request");
@@ -246,7 +174,7 @@ mod tests {
         tokio::task::yield_now().await;
 
         let report = request();
-        let waiting = post(app.clone(), "/api/v1/reports/preview", &report);
+        let waiting = post(app.clone(), REPORTS, &report);
         let waited = tokio::time::timeout(Duration::from_secs(1), waiting).await;
         assert!(waited.is_err());
         assert_eq!(get(app, "/health").await.status, StatusCode::OK);
@@ -256,16 +184,11 @@ mod tests {
     async fn refuses_a_screenshot_that_is_too_large() {
         let large = |bytes: usize| json!({ "data": STANDARD.encode(vec![0; bytes]) });
         let over_limit = with("screenshot", large(5 * 1024 * 1024 + 1));
-        let response = post(app(), "/api/v1/reports/preview", &over_limit).await;
+        let response = post(app(), REPORTS, &over_limit).await;
         assert_eq!(response.status, StatusCode::BAD_REQUEST);
         assert_eq!(response.body["field"], "screenshot");
 
-        let response = post(
-            app(),
-            "/api/v1/reports/preview",
-            &with("screenshot", large(6 * 1024 * 1024)),
-        )
-        .await;
+        let response = post(app(), REPORTS, &with("screenshot", large(6 * 1024 * 1024))).await;
         assert_eq!(response.status, StatusCode::PAYLOAD_TOO_LARGE);
     }
 }

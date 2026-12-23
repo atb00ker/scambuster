@@ -4,11 +4,11 @@ import { Link, type LinkProps } from "react-router-dom";
 type ButtonVariant = "primary" | "secondary";
 
 const BASE_CLASSES =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-13 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-bold hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent enabled:hover:bg-accent-hover [a]:hover:bg-accent-hover",
-  secondary: "border border-edge bg-surface text-fg enabled:hover:bg-raised [a]:hover:bg-raised",
+  primary: "bg-accent-strong text-on-accent",
+  secondary: "border border-field bg-surface text-fg",
 };
 
 type ButtonProps = {

@@ -18,12 +18,12 @@ use crate::config::AppState;
     info(
         title = "Scambuster API",
         version = "0.0.0",
-        description = "Prepares reports about suspected fake bank pages. It stores nothing, sends nothing and never opens a reported address."
+        description = "Takes in reports about suspected fake bank pages. Only the owner can read them, and nothing opens a reported address."
     ),
     tags(
         (name = "health", description = "API info and liveness"),
-        (name = "guidance", description = "Banks, next steps and fictional examples"),
-        (name = "reports", description = "Prepare a report to review and export")
+        (name = "guidance", description = "Banks, official channels and next steps"),
+        (name = "reports", description = "Submit a report")
     ),
     components(schemas(ErrorResponse))
 )]

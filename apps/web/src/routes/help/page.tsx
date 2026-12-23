@@ -1,159 +1,110 @@
-import type { GuideDto } from "@scambuster/contracts";
-import { useBanks, useGuidance } from "@web/api/routes/guidance";
-import { ButtonLink } from "@web/components/Button/Button";
-import { ChannelCard } from "@web/components/Channel/ChannelCard";
+import { submittedSchema } from "@scambuster/contracts";
+import { useGuidance } from "@web/api/routes/guidance";
 import { PageTitle } from "@web/components/Layout/PageTitle";
 import { LoadError } from "@web/components/Load/LoadError";
 import { DefaultLoading } from "@web/components/Suspense/DefaultLoading";
-import path from "@web/routes/path";
+import { HELPLINE } from "@web/emergency";
 import type { FC } from "react";
-import { LuChevronDown } from "react-icons/lu";
-import { useLocation, useNavigate } from "react-router-dom";
+import { LuCheck } from "react-icons/lu";
+import { useLocation } from "react-router-dom";
 
-function day(date: string): string {
-  return new Date(date).toLocaleDateString("en-IN", { dateStyle: "long", timeZone: "UTC" });
-}
-
-type GuideProps = {
-  guide: GuideDto;
-  open: boolean;
-  onToggle: () => void;
-};
-
-const Guide: FC<GuideProps> = ({ guide, open, onToggle }) => (
-  <details
-    open={open}
-    onToggle={(event) => {
-      if (event.currentTarget.open !== open) onToggle();
-    }}
-    className="group border-b border-line last:border-b-0"
-  >
-    <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 py-3 text-lg font-semibold hover:bg-raised sm:px-6">
-      <span className="flex-1">{guide.title}</span>
-      {guide.urgent && <span className="text-base text-accent">Act now</span>}
-      <LuChevronDown aria-hidden className="shrink-0 text-muted group-open:rotate-180" />
-    </summary>
-    <ol className="flex flex-col gap-4 px-5 pt-2 pb-6 sm:px-6">
-      {guide.steps.map((step, index) => (
-        <li key={step} className="flex gap-4">
-          <span
-            aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tint font-bold text-accent"
-          >
-            {index + 1}
-          </span>
-          <p className="pt-0.5">{step}</p>
-        </li>
-      ))}
-    </ol>
-  </details>
-);
-
-const Banks: FC = () => {
-  const { data } = useBanks();
-  if (!data) return null;
-  return (
-    <section aria-labelledby="banks">
-      <h2 id="banks" className="section-title">
-        Report a Fake Page to a Bank
-      </h2>
-      <p className="mt-2 text-muted">
-        For any other bank, use the number printed on your card or passbook.
-      </p>
-      <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {data.map((bank) => (
-          <ChannelCard
-            key={bank.id}
-            channel={{
-              kind: "bank",
-              name: bank.name,
-              purpose: "Takes reports about fake pages and messages.",
-              phone: bank.fraudPhone,
-              email: bank.phishingEmail,
-              website: bank.website,
-              source: bank.source,
-            }}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-};
-
-const Guidance: FC = () => {
-  const { data, error, refetch } = useGuidance();
-  const situation = useLocation().hash.slice(1);
-  const navigate = useNavigate();
-
-  if (error) return <LoadError message={error.message} onRetry={() => refetch()} />;
-  if (!data) return <DefaultLoading />;
+/** What to do next. After a report was stored, it also says thank you and starts with that bank. */
+const HelpPage: FC = () => {
+  const { data: guidance, error, refetch } = useGuidance();
+  const { state } = useLocation();
+  // Set only by the form, from the answer of the server.
+  const submitted = submittedSchema.safeParse(state).data;
+  const channels = submitted?.channels ?? guidance?.channels;
 
   return (
     <>
-      <section aria-label="Next steps">
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
-          {data.guides.map((guide) => {
-            const open = guide.situation === situation;
-            return (
-              <Guide
-                key={guide.situation}
-                guide={guide}
-                open={open}
-                onToggle={() => navigate({ hash: open ? "" : guide.situation }, { replace: true })}
-              />
-            );
-          })}
+      {submitted ? (
+        <>
+          <PageTitle page="Report Submitted" />
+          <LuCheck
+            aria-hidden
+            className="mb-3 size-12 rounded-full bg-ok stroke-[2.5] p-2.5 text-on-accent"
+          />
+          <h1 className="page-title">Thank You, Your Report Is Submitted</h1>
+          <p className="mt-3 text-muted">
+            Scambuster has it. Your bank and the police don't yet, so tell them too.
+          </p>
+        </>
+      ) : (
+        <>
+          <PageTitle page="Get Help" />
+          <h1 className="page-title">Get Help</h1>
+        </>
+      )}
+
+      <a
+        href={`tel:${HELPLINE}`}
+        className="mt-8 flex min-h-14 items-center justify-center rounded-lg bg-accent-strong px-5 py-2.5 text-center font-bold text-on-accent hover:brightness-95"
+      >
+        Lost Money? Call {HELPLINE} Now
+      </a>
+      <p className="mt-2.5 text-[0.9375rem] text-muted">
+        The national cyber fraud helpline. The sooner you call, the better the chance to stop the
+        money.
+      </p>
+
+      {channels && (
+        <section className="mt-9">
+          <h2 className="section-title">
+            {submitted ? "Where Else To Report It" : "Where To Report It"}
+          </h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {channels.map(({ name, purpose, contact }) => (
+              <li key={name} className="py-4">
+                <h3 className="font-bold">{name}</h3>
+                <p className="text-muted">{purpose}</p>
+                {contact && (
+                  <a
+                    href={contact.href}
+                    {...(contact.href.startsWith("https:") && {
+                      target: "_blank",
+                      rel: "noreferrer",
+                    })}
+                    className="text-link inline-block py-2 wrap-anywhere"
+                  >
+                    {contact.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {guidance && (
+        <section className="mt-9">
+          <h2 className="section-title">Keep Your Money Safe</h2>
+          <div className="mt-5 divide-y divide-line border-t border-line">
+            {guidance.guides.map(({ title, steps }) => (
+              <div key={title} className="py-5">
+                <h3 className="font-bold">{title}</h3>
+                <ol className="mt-2 flex list-decimal flex-col gap-2 pl-7">
+                  {steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!guidance && (
+        <div className="mt-9">
+          {error ? (
+            <LoadError message={error.message} onRetry={() => refetch()} />
+          ) : (
+            <DefaultLoading />
+          )}
         </div>
-        <ButtonLink to={path.report} variant="secondary" className="mt-5">
-          Prepare a Report
-        </ButtonLink>
-      </section>
-
-      <section aria-labelledby="channels">
-        <h2 id="channels" className="section-title">
-          Official Places to Report
-        </h2>
-        <p className="mt-2 text-muted">
-          Contacts were last checked on {day(data.checkedOn)}. Type an address yourself if you are
-          not sure.
-        </p>
-        <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {data.channels.map((channel) => (
-            <ChannelCard key={channel.name} channel={channel} />
-          ))}
-        </ul>
-      </section>
-
-      <Banks />
-
-      <section aria-labelledby="words">
-        <h2 id="words" className="section-title">
-          Suspected Is Not Confirmed
-        </h2>
-        <dl className="mt-5 grid gap-6 md:grid-cols-3">
-          {data.meanings.map(({ term, text }) => (
-            <div key={term} className="border-l-4 border-line pl-4">
-              <dt className="font-bold">{term}</dt>
-              <dd className="mt-1 text-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      )}
     </>
   );
 };
-
-const HelpPage: FC = () => (
-  <div className="flex flex-col gap-10 sm:gap-14">
-    <PageTitle page="Get Help" />
-    <div className="-mb-4 max-w-2xl sm:-mb-6">
-      <h1 className="page-title">What Happened?</h1>
-      <p className="mt-3 text-lg text-muted">
-        Pick the line that fits and follow the steps in order.
-      </p>
-    </div>
-    <Guidance />
-  </div>
-);
 
 export default HelpPage;

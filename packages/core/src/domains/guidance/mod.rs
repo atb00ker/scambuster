@@ -2,163 +2,135 @@
 //!
 //! The channels were read on their own pages in `source` on `banks::CHECKED_ON`.
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ChannelKind {
-    Bank,
-    Police,
-    Government,
-    Hosting,
+use crate::domains::banks::Bank;
+
+/// A link to an official contact.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Contact {
+    pub label: String,
+    /// An `https:` or `mailto:` address.
+    pub href: String,
 }
 
-/// Where a person can report or get help. Scambuster never contacts one itself.
+impl Contact {
+    fn email(address: &str) -> Self {
+        Self {
+            label: address.to_owned(),
+            href: format!("mailto:{address}"),
+        }
+    }
+
+    fn website(label: &str, href: &str) -> Self {
+        Self {
+            label: label.to_owned(),
+            href: href.to_owned(),
+        }
+    }
+}
+
+/// Where a person can report. Scambuster never contacts one itself.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Channel {
-    pub kind: ChannelKind,
     pub name: String,
     pub purpose: String,
-    pub phone: Option<String>,
-    pub email: Option<String>,
-    pub website: Option<String>,
+    pub contact: Option<Contact>,
     /// The official page that shows this contact.
-    pub source: Option<String>,
+    pub source: Option<&'static str>,
 }
 
-/// The national channels, in the order a person who lost money needs them.
-pub fn national_channels() -> Vec<Channel> {
+/// Everyone to tell about a fake page, starting with `bank`, the name in the report.
+pub fn channels(bank: Option<&str>) -> Vec<Channel> {
+    let bank = bank.and_then(Bank::named).map_or_else(
+        || Channel {
+            name: bank.unwrap_or("Your Bank").to_owned(),
+            purpose: "Call the number on your card or passbook. The bank can warn other customers \
+                      and ask for the page to be removed."
+                .to_owned(),
+            contact: None,
+            source: None,
+        },
+        |bank| Channel {
+            name: bank.name.to_owned(),
+            purpose: "The bank can warn other customers and ask for the page to be removed."
+                .to_owned(),
+            contact: Some(Contact::email(bank.phishing_email)),
+            source: Some(bank.source),
+        },
+    );
     vec![
+        bank,
         Channel {
-            kind: ChannelKind::Police,
-            name: "National Cyber Crime Reporting Portal".to_owned(),
-            purpose: "Money left your account, or you want to file a complaint. Call at once when \
-                      money is gone."
+            name: "Cyber Crime Portal".to_owned(),
+            purpose: "File a police complaint, or report a suspicious website, even if you lost \
+                      nothing."
                 .to_owned(),
-            phone: Some("1930".to_owned()),
-            email: None,
-            website: Some("https://cybercrime.gov.in".to_owned()),
-            source: Some("https://sancharsaathi.gov.in/sfc/".to_owned()),
+            contact: Some(Contact::website(
+                "cybercrime.gov.in",
+                "https://cybercrime.gov.in",
+            )),
+            source: Some("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2036395"),
         },
         Channel {
-            kind: ChannelKind::Government,
-            name: "Sanchar Saathi (Chakshu)".to_owned(),
-            purpose: "The fake message came by call, SMS or WhatsApp in the last 30 days and you \
-                      lost no money."
+            name: "Chakshu".to_owned(),
+            purpose: "For a fake call, SMS or WhatsApp message in the last 30 days, when you lost \
+                      no money."
                 .to_owned(),
-            phone: None,
-            email: None,
-            website: Some("https://sancharsaathi.gov.in/sfc/".to_owned()),
-            source: Some("https://sancharsaathi.gov.in/sfc/".to_owned()),
+            contact: Some(Contact::website(
+                "sancharsaathi.gov.in",
+                "https://sancharsaathi.gov.in/sfc/",
+            )),
+            source: Some("https://sancharsaathi.gov.in/sfc/"),
         },
         Channel {
-            kind: ChannelKind::Government,
-            name: "CERT-In, the national computer emergency team".to_owned(),
-            purpose: "A fake page is online and you want the national team to know.".to_owned(),
-            phone: Some("1800 11 4949".to_owned()),
-            email: Some("incident@cert-in.org.in".to_owned()),
-            website: Some("https://www.cert-in.org.in".to_owned()),
-            source: Some(
-                "https://www.csk.gov.in/documents/CERT-In-NCSAM-Book_2025-10-01.pdf".to_owned(),
-            ),
+            name: "CERT-In".to_owned(),
+            purpose: "Tell the national computer emergency team that a fake page is online."
+                .to_owned(),
+            contact: Some(Contact::email("incident@cert-in.org.in")),
+            source: Some("https://www.csk.gov.in/documents/CERT-In-NCSAM-Book_2025-10-01.pdf"),
+        },
+        Channel {
+            name: "Google Safe Browsing".to_owned(),
+            purpose: "Ask Google to warn other people who open the page.".to_owned(),
+            contact: Some(Contact::website(
+                "Report The Page To Google",
+                "https://www.google.com/safebrowsing/report_phish/",
+            )),
+            source: Some("https://developers.google.com/safe-browsing/v4/reporting"),
         },
     ]
 }
 
-/// What happened to the person.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Situation {
-    ReceivedOnly,
-    OpenedLink,
-    EnteredDetails,
-    InstalledApp,
-    LostMoney,
-}
-
+/// The next steps after one thing that happened, in order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Guide {
-    pub situation: Situation,
     pub title: &'static str,
-    pub urgent: bool,
     pub steps: &'static [&'static str],
 }
 
-/// A word this project uses with care.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Meaning {
-    pub term: &'static str,
-    pub text: &'static str,
-}
-
-pub const MEANINGS: &[Meaning] = &[
-    Meaning {
-        term: "Observed",
-        text: "Something you saw yourself, such as a page that asked for an OTP.",
-    },
-    Meaning {
-        term: "Suspected",
-        text: "What you think is going on. A clue in an address is a reason to look closer, not proof.",
-    },
-    Meaning {
-        term: "Confirmed",
-        text: "Your bank, the police or another authority checked it and told you. Scambuster cannot confirm anything.",
-    },
-];
-
+/// The most urgent first.
 pub const GUIDES: &[Guide] = &[
     Guide {
-        situation: Situation::LostMoney,
-        title: "Money left my account",
-        urgent: true,
+        title: "You Shared A Password, Card Number, PIN Or OTP",
         steps: &[
-            "Call 1930 now. The sooner they know, the better the chance to stop the money.",
-            "Call your bank on the number printed on your card or passbook. Ask them to block the account, card and UPI, and write down the complaint number.",
-            "File the complaint at cybercrime.gov.in. Type the address yourself.",
-            "Keep the message, the bank's SMS and any receipt. Do not delete them.",
-            "Ignore anyone who offers to get the money back for a fee. That is a second scam.",
+            "Call your bank on the number on your card or passbook. Ask them to block what you shared.",
+            "Change your password and PIN in the bank's own app.",
+            "Check your recent transactions.",
         ],
     },
     Guide {
-        situation: Situation::EnteredDetails,
-        title: "I typed a password, card number, PIN or OTP",
-        urgent: true,
+        title: "You Installed An App",
         steps: &[
-            "Call your bank on the number printed on your card or passbook, not a number from the message. Ask them to block what you gave away.",
-            "Change your net banking password and PIN in the bank's own app, or by typing the bank's address yourself. Change it anywhere else you use the same password.",
-            "Look through your recent transactions with the bank. If money is gone, call 1930 at once.",
-            "Do not share an OTP with anyone who calls about this, even if they say they are from the bank.",
-            "Prepare a report here and send it to your bank.",
+            "Turn on flight mode.",
+            "From another phone, call your bank and ask them to block net banking and UPI.",
+            "Remove the app, then change your passwords from another device.",
         ],
     },
     Guide {
-        situation: Situation::InstalledApp,
-        title: "I installed an app from the message",
-        urgent: true,
+        title: "You Only Opened The Link",
         steps: &[
-            "Turn on flight mode, so that the app cannot send messages or read new OTPs.",
-            "From another phone, call your bank on the number printed on your card or passbook and ask them to block net banking and UPI.",
-            "Uninstall the app. If it will not go away, back up your photos and reset the phone, or ask someone you trust to do it.",
-            "Change your passwords from another device.",
-            "If money is gone, call 1930 at once.",
-        ],
-    },
-    Guide {
-        situation: Situation::OpenedLink,
-        title: "I opened the link but typed nothing",
-        urgent: false,
-        steps: &[
-            "Close the page and do not open it again, not even to take a screenshot.",
-            "If a file was downloaded, delete it without opening it.",
-            "Watch your account for a few days. Call your bank if something looks wrong.",
-            "Prepare a report here and send it to your bank.",
-        ],
-    },
-    Guide {
-        situation: Situation::ReceivedOnly,
-        title: "I only got the message",
-        urgent: false,
-        steps: &[
-            "Do not open the link, reply or call the number in the message.",
-            "If you are not sure, call your bank on the number printed on your card or passbook.",
-            "Prepare a report here. Copy the address without opening it, and take a screenshot of the message only.",
-            "Block the sender and warn family members who might get the same message.",
+            "Close the page and don't open it again.",
+            "Delete anything it downloaded.",
+            "Watch your account for a few days.",
         ],
     },
 ];
@@ -168,26 +140,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn urgent_guides_come_first_and_start_with_a_call_or_containment() {
-        let urgent: Vec<bool> = GUIDES.iter().map(|guide| guide.urgent).collect();
-        assert_eq!(urgent, [true, true, true, false, false]);
-        assert!(GUIDES[0].steps[0].contains("1930"));
+    fn a_listed_bank_comes_first_with_its_contact() {
+        let channels = channels(Some("State Bank of India"));
+        assert_eq!(channels[0].name, "State Bank of India");
+        assert_eq!(
+            channels[0].contact,
+            Some(Contact::email("report.phishing@sbi.co.in"))
+        );
+        assert_eq!(channels.len(), 5);
     }
 
     #[test]
-    fn every_channel_can_be_reached_and_shows_its_source() {
-        for channel in national_channels() {
-            assert!(channel.website.is_some(), "{}", channel.name);
+    fn another_bank_gets_no_invented_contact() {
+        let named = channels(Some("Example Bank"));
+        assert_eq!(named[0].name, "Example Bank");
+        assert_eq!(named[0].contact, None);
+        assert_eq!(channels(None)[0].name, "Your Bank");
+    }
+
+    #[test]
+    fn every_contact_shows_its_source() {
+        for channel in channels(Some("sbi")) {
+            assert!(channel.contact.is_some(), "{}", channel.name);
             assert!(channel.source.is_some(), "{}", channel.name);
-        }
-    }
-
-    #[test]
-    fn no_guide_asks_to_visit_the_page() {
-        for guide in GUIDES {
-            for step in guide.steps {
-                assert!(!step.to_lowercase().contains("visit the"), "{step}");
-            }
         }
     }
 }

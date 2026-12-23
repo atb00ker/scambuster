@@ -41,7 +41,7 @@ mod tests {
     use scambuster_core::Environment;
 
     use crate::create_app;
-    use crate::helpers::testing::{app, config, get};
+    use crate::helpers::testing::{app, config, get, reports};
     use crate::routes::docs::SWAGGER_UI_POLICY;
 
     #[tokio::test]
@@ -50,7 +50,7 @@ mod tests {
         assert_eq!(response.status, StatusCode::OK);
         assert_eq!(response.body["info"]["title"], "Scambuster API");
         assert_eq!(response.body["info"]["license"]["name"], "MIT");
-        assert!(response.body["paths"]["/api/v1/reports/preview"].is_object());
+        assert!(response.body["paths"]["/api/v1/reports"].is_object());
         assert!(response.body["components"]["schemas"]["ErrorResponse"].is_object());
     }
 
@@ -75,7 +75,7 @@ mod tests {
                 ..config()
             };
             for path in ["/doc", "/ui", "/ui/"] {
-                let response = get(create_app(&settings), path).await;
+                let response = get(create_app(&settings, reports()), path).await;
                 assert_eq!(response.status, StatusCode::NOT_FOUND, "{path}");
             }
         }

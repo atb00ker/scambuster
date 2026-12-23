@@ -9,16 +9,13 @@ pub mod domains;
 pub mod ports;
 pub mod shared;
 
-pub use crate::domains::banks::{BANKS, Bank, CHECKED_ON};
-pub use crate::domains::demonstrations::{Demonstration, demonstrations};
-pub use crate::domains::guidance::{
-    Channel, ChannelKind, GUIDES, Guide, MEANINGS, Meaning, Situation, national_channels,
-};
+pub use crate::domains::banks::{BANKS, Bank};
+pub use crate::domains::guidance::{Channel, Contact, GUIDES, Guide, channels};
 pub use crate::domains::links::{Clue, ClueKind, LINK_MAX, Link};
 pub use crate::domains::privacy::{PrivateDetail, Removed};
 pub use crate::domains::reports::{
-    Arrival, Draft, HiddenArea, Observation, Report, ReportService, Screenshot, ScreenshotCleaner,
-    ScreenshotDraft,
+    Arrival, DAYS_KEPT, Draft, HiddenArea, Report, ReportService, ReportStore, Screenshot,
+    ScreenshotCleaner, ScreenshotDraft, Submitted,
 };
 // Ports (interfaces implemented by adapters in other crates)
 pub use crate::ports::logger::LogLevel;

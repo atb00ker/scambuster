@@ -41,7 +41,7 @@ export const HideAreas: FC<HideAreasProps> = ({ picture, onChange, onUnreadable 
       <div
         role="group"
         aria-label="Screenshot with hidden areas"
-        className="relative mx-auto w-fit cursor-crosshair touch-none overflow-hidden rounded-lg border border-edge select-none"
+        className="relative mx-auto w-fit cursor-crosshair touch-none overflow-hidden rounded-lg border border-field select-none"
         onPointerDown={(event) => {
           if (!size || !event.isPrimary || event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -102,7 +102,7 @@ export const HideAreas: FC<HideAreasProps> = ({ picture, onChange, onUnreadable 
           disabled={!size}
           onClick={() => size && onChange([...hiddenAreas, middleArea(size)])}
         >
-          Add an Area
+          Add An Area
         </Button>
         <Button
           variant="secondary"

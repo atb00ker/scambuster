@@ -3,19 +3,16 @@
 //! The server gets its app from [`helpers::bootstrap::ApiContext::create`].
 //! Route handlers never wire services themselves.
 //!
-//! Every route is public, because there are no accounts and nothing is stored
-//! (`docs/adr/002-no-accounts-and-nothing-stored.md`).
+//! Every route is public, because there are no accounts. None of them returns a stored report
+//! (`docs/adr/005-reports-kept-for-the-owner.md`).
 
 pub mod config;
 pub mod helpers;
 pub mod routes;
 
-use std::sync::Arc;
-
 use axum::Router;
 use axum::middleware::from_fn;
 use scambuster_core::ReportService;
-use scambuster_images::ImageCleaner;
 use scambuster_middleware::{
     CorsOptions, catch_panics, cors, deadline, method_not_allowed, not_found, request_id,
     request_logger, security_headers,
@@ -23,14 +20,12 @@ use scambuster_middleware::{
 
 pub use crate::config::{AppConfig, AppState};
 
-pub fn create_app(config: &AppConfig) -> Router {
+pub fn create_app(config: &AppConfig, reports: ReportService) -> Router {
     let cors_options = CorsOptions {
         allow_localhost: config.environment.is_local(),
         allowed_origins: config.cors_allowed_origins.clone(),
     };
-    let state = AppState {
-        reports: ReportService::new(Arc::new(ImageCleaner::default())),
-    };
+    let state = AppState { reports };
 
     let (router, openapi) = routes::router().split_for_parts();
     let router = router

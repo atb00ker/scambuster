@@ -16,6 +16,7 @@ scambuster-core = { path = "packages/core" }
 scambuster-images = { path = "packages/images" }
 scambuster-logger = { path = "packages/logger" }
 scambuster-middleware = { path = "packages/middleware" }
+scambuster-storage = { path = "packages/storage" }
 
 # External crates
 async-trait = "0.1.89"

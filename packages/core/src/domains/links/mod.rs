@@ -69,8 +69,8 @@ impl Link {
     /// The whole address in a form that no program turns into a link, without private details.
     ///
     /// Links in scam messages often carry the name, number or email address of the person who got
-    /// them, so the values after `?` and `#` stay only when `keep_details` asks for them.
-    pub fn safe_address(&self, keep_details: bool, removed: &mut Removed) -> String {
+    /// them, so the values after `?` and `#` are always left out.
+    pub fn safe_address(&self, removed: &mut Removed) -> String {
         let scheme = if self.url.scheme() == "https" {
             "hxxps"
         } else {
@@ -100,9 +100,9 @@ impl Link {
                     Some((name, value)) => format!(
                         "{}={}",
                         safe_part(name, true, removed),
-                        safe_part(value, keep_details, removed)
+                        safe_part(value, false, removed)
                     ),
-                    None => safe_part(pair, keep_details, removed),
+                    None => safe_part(pair, false, removed),
                 })
                 .collect();
             address.push('?');
@@ -110,7 +110,7 @@ impl Link {
         }
         if let Some(fragment) = self.url.fragment() {
             address.push('#');
-            address.push_str(&safe_part(fragment, keep_details, removed));
+            address.push_str(&safe_part(fragment, false, removed));
         }
         address
     }
@@ -161,10 +161,10 @@ pub fn disarm(text: &str) -> String {
 mod tests {
     use super::*;
 
-    fn safe(text: &str, keep_details: bool) -> (String, Removed) {
+    fn safe(text: &str) -> (String, Removed) {
         let mut removed = Removed::new();
         let link = Link::parse(text).expect("an address");
-        (link.safe_address(keep_details, &mut removed), removed)
+        (link.safe_address(&mut removed), removed)
     }
 
     #[test]
@@ -181,28 +181,20 @@ mod tests {
             ),
             ("HTTP://192.0.2.7:8080/a", "hxxp://192[.]0[.]2[.]7:8080/a"),
         ] {
-            assert_eq!(
-                safe(text, false),
-                (expected.to_owned(), Removed::new()),
-                "{text}"
-            );
+            assert_eq!(safe(text), (expected.to_owned(), Removed::new()), "{text}");
         }
     }
 
     #[test]
     fn leaves_out_what_can_identify_the_reporter() {
         let text = "https://user:pw@bank.example/u/asha%40mail.example?id=77&n=9876543210#asha";
-        let (address, removed) = safe(text, false);
+        let (address, removed) = safe(text);
         assert_eq!(
             address,
             "hxxps://[removed]@bank[.]example/u/[removed]?id=[removed]&n=[removed]#[removed]"
         );
         assert!(removed.contains(&PrivateDetail::AddressDetail));
         assert!(removed.contains(&PrivateDetail::EmailAddress));
-        assert_eq!(
-            safe(text, true).0,
-            "hxxps://[removed]@bank[.]example/u/[removed]?id=77&n=[removed]#asha"
-        );
     }
 
     #[test]

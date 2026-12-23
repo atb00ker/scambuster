@@ -7,10 +7,11 @@ Scambuster is a defensive reporting and education tool for bank phishing in Indi
 ## Rules
 
 - Never contact a reported address, in code, tests or by hand. No HTTP client or DNS resolver may enter the build (`deny.toml`).
-- Store nothing about a report, and never log what a person typed ([ADR-002](docs/adr/002-no-accounts-and-nothing-stored.md)). Error messages never repeat input.
-- A clue is not a verdict. Never write that a page is malicious, that a report was filed or that a site was taken down.
+- Only the owner reads submitted reports: no route returns one, private details are removed before storing, and what a person typed is never logged ([ADR-005](docs/adr/005-reports-kept-for-the-owner.md)). Error messages never repeat input.
+- A clue is not a verdict. Never write that a page is malicious, that a bank or authority has a report, or that a site was taken down.
+- The website has two pages, the form and what to do next. Keep it that way.
 - Add a bank or channel only from its own official page, with the link ([how](docs/product/scope.md#adding-a-contact)).
-- Examples and tests use reserved names (`.example`, `203.0.113.0/24`) and invented data. A real bank's name appears only next to its official contact or in tests of the clues.
+- Tests and docs use reserved names (`.example`, `203.0.113.0/24`) and invented data. A real bank's name appears only next to its official contact or in tests of the clues.
 - Rules live in `packages/core`. Handlers and the web app never repeat them.
 - No backward compatibility before `1.0.0`: delete old code.
 

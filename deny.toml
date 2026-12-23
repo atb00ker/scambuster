@@ -28,7 +28,7 @@ ignore = true
 multiple-versions = "allow"
 wildcards = "deny"
 allow-wildcard-paths = true
-# Scambuster must never contact a reported address (docs/adr/002-no-accounts-and-nothing-stored.md),
+# Scambuster must never contact a reported address (docs/adr/005-reports-kept-for-the-owner.md),
 # so nothing that can fetch a page or look up a name may enter the build.
 deny = [
     { crate = "attohttpc" },

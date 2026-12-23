@@ -7,7 +7,7 @@ type LoadErrorProps = {
 };
 
 export const LoadError: FC<LoadErrorProps> = ({ message, onRetry }) => (
-  <div role="alert" className="panel flex flex-col items-start gap-4">
+  <div role="alert" className="flex flex-col items-start gap-4 border-t border-line pt-5">
     <p>{message}</p>
     <Button variant="secondary" onClick={onRetry}>
       Try Again

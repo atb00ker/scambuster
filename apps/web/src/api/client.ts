@@ -9,7 +9,6 @@ type ResponseSchema<T> = {
 type RequestOptions = {
   /** Sent as JSON with `POST`. Without it the request is a `GET`. */
   body?: unknown;
-  signal?: AbortSignal;
 };
 
 /** A failed request. `status` is 0 when the server could not be reached. */
@@ -36,23 +35,20 @@ async function readError(response: Response): Promise<ApiError> {
 }
 
 /** Sends a request and returns the answer when it is a success. Throws `ApiError` otherwise. */
-export async function apiRequest(path: string, options: RequestOptions = {}): Promise<Response> {
-  const { body, signal } = options;
+async function apiRequest(path: string, { body }: RequestOptions): Promise<Response> {
   const init: RequestInit =
     body === undefined
-      ? { signal }
+      ? {}
       : {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
-          signal,
         };
 
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, init);
-  } catch (error) {
-    if (signal?.aborted) throw error;
+  } catch {
     log("warn", "web.api.request.unreachable", { path });
     throw new ApiError("Scambuster cannot be reached. Check your connection and try again.", 0);
   }
@@ -73,7 +69,7 @@ export async function apiRequest(path: string, options: RequestOptions = {}): Pr
 export async function apiFetch<T>(
   path: string,
   schema: ResponseSchema<T>,
-  options?: RequestOptions
+  options: RequestOptions = {}
 ): Promise<T> {
   const response = await apiRequest(path, options);
   return schema.parse(await response.json());
