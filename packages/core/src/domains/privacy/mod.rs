@@ -1,7 +1,7 @@
 //! Removes private details from text a person typed, so that they never reach a report.
 //!
-//! The rules prefer to remove too much: the reporter reads the result before sending it and can
-//! reword it, while a card number that slips through cannot be taken back.
+//! The rules prefer to remove too much: a word that is missing from a report does little harm, while a
+//! card number that slips through is stored.
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -82,21 +82,13 @@ static UPI: LazyLock<Regex> = LazyLock::new(|| pattern(r"[\w.-]{2,}@[A-Za-z]\w+"
 static LONG_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| pattern(r"(?:\+\d{1,3}[ -]?)?\d{3,}(?:[ -]\d{3,})*"));
 
-/// `text` without private details. Use for what the reporter wrote about themselves.
+/// `text` without private details.
 pub fn redact(text: &str, removed: &mut Removed) -> String {
     let text = redact_password(text, removed);
     let text = replace(&EMAIL, &text, PrivateDetail::EmailAddress, removed);
     let text = replace(&UPI, &text, PrivateDetail::UpiId, removed);
-    let text = redact_numbers(&text, removed, |_| true);
+    let text = redact_numbers(&text, removed);
     let text = replace(&PAN, &text, PrivateDetail::Pan, removed);
-    redact_codes(&text, removed)
-}
-
-/// `text` without passwords, codes and card numbers only. Use for the sender of a scam message,
-/// whose phone number or email address is the evidence.
-pub fn redact_sender(text: &str, removed: &mut Removed) -> String {
-    let text = redact_password(text, removed);
-    let text = redact_numbers(&text, removed, |detail| detail == PrivateDetail::CardNumber);
     redact_codes(&text, removed)
 }
 
@@ -139,20 +131,14 @@ fn replace(pattern: &Regex, text: &str, detail: PrivateDetail, removed: &mut Rem
         .into_owned()
 }
 
-fn redact_numbers(
-    text: &str,
-    removed: &mut Removed,
-    private: impl Fn(PrivateDetail) -> bool,
-) -> String {
+fn redact_numbers(text: &str, removed: &mut Removed) -> String {
     LONG_NUMBER
-        .replace_all(text, |found: &Captures<'_>| {
-            match classify(&found[0]).filter(|detail| private(*detail)) {
-                Some(detail) => {
-                    removed.insert(detail);
-                    detail.marker()
-                }
-                None => found[0].to_owned(),
+        .replace_all(text, |found: &Captures<'_>| match classify(&found[0]) {
+            Some(detail) => {
+                removed.insert(detail);
+                detail.marker()
             }
+            None => found[0].to_owned(),
         })
         .into_owned()
 }
@@ -308,24 +294,5 @@ mod tests {
         ] {
             assert_eq!(redacted(text), (text.to_owned(), vec![]));
         }
-    }
-
-    #[test]
-    fn a_sender_keeps_its_number_but_not_a_card() {
-        let mut removed = Removed::new();
-        assert_eq!(
-            redact_sender("+91 98765 43210", &mut removed),
-            "+91 98765 43210"
-        );
-        assert_eq!(
-            redact_sender("alert@bank.example", &mut removed),
-            "alert@bank.example"
-        );
-        assert!(removed.is_empty());
-        redact_sender("4111 1111 1111 1111", &mut removed);
-        assert_eq!(
-            removed.into_iter().collect::<Vec<_>>(),
-            [PrivateDetail::CardNumber]
-        );
     }
 }

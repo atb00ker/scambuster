@@ -1,10 +1,9 @@
 use jiff::{SignedDuration, Timestamp};
 
 use crate::domains::banks::Bank;
-use crate::domains::guidance::{Channel, ChannelKind, national_channels};
 use crate::domains::links::{Clue, Link, disarm};
-use crate::domains::privacy::{Removed, redact, redact_sender};
-use crate::domains::reports::entities::{Arrival, Draft, Observation};
+use crate::domains::privacy::{Removed, redact};
+use crate::domains::reports::entities::{Arrival, Draft};
 use crate::shared::errors::{DomainError, DomainResult};
 
 const NAME_MAX: usize = 120;
@@ -20,26 +19,20 @@ pub struct Screenshot {
     pub height: u32,
 }
 
-/// A report that is ready for the reporter to review. Every text in it is free of the private details
+/// A report that is ready to store. Every text in it is free of the private details
 /// this project recognizes, and no address in it opens by accident.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Report {
     pub subject: String,
     pub bank: String,
     pub address: String,
-    pub host: String,
     pub received_at: Timestamp,
     pub arrival: Arrival,
-    pub sender: Option<String>,
-    pub observations: Vec<Observation>,
-    pub description: Option<String>,
-    pub suspicion: Option<String>,
+    pub note: Option<String>,
     pub clues: Vec<Clue>,
     pub removed: Removed,
     pub screenshot: Option<Screenshot>,
-    /// Who the reporter can send this to. Not part of the exported report.
-    pub channels: Vec<Channel>,
-    pub prepared_at: Timestamp,
+    pub submitted_at: Timestamp,
 }
 
 impl Report {
@@ -53,7 +46,7 @@ impl Report {
             );
         }
         let mut removed = Removed::new();
-        let typed_bank = line("bank", Some(draft.bank))?.ok_or_else(|| {
+        let typed_bank = cleaned("bank", Some(draft.bank), NAME_MAX, false)?.ok_or_else(|| {
             DomainError::validation("Name the bank that the message claims to come from.")
                 .with_field("bank")
         })?;
@@ -62,82 +55,23 @@ impl Report {
             || disarm(&redact(&typed_bank, &mut removed)),
             |bank| bank.name.to_owned(),
         );
-        let sender = line("sender", draft.sender)?
-            .map(|sender| disarm(&redact_sender(&sender, &mut removed)));
-        let mut paragraph = |field, text| -> DomainResult<Option<String>> {
-            Ok(cleaned(field, text, TEXT_MAX, true)?
-                .map(|text| disarm(&redact(&text, &mut removed))))
-        };
-        let description = paragraph("description", draft.description)?;
-        let suspicion = paragraph("suspicion", draft.suspicion)?;
-        let address = link.safe_address(draft.keep_link_details, &mut removed);
-        let mut observations = draft.observations;
-        observations.sort_unstable();
-        observations.dedup();
+        let note = cleaned("note", draft.note, TEXT_MAX, true)?
+            .map(|note| disarm(&redact(&note, &mut removed)));
+        let address = link.safe_address(&mut removed);
 
         Ok(Self {
             subject: format!("Suspected fake {bank} page at {}", link.safe_host()),
             bank,
             address,
-            host: link.safe_host(),
             received_at: draft.received_at,
             arrival: draft.arrival,
-            sender,
-            observations,
-            description,
-            suspicion,
+            note,
             clues: link.clues(known_bank),
             removed,
             screenshot: None,
-            channels: channels(known_bank),
-            prepared_at: now,
+            submitted_at: now,
         })
     }
-}
-
-/// The bank first, then the national channels, then whoever hosts the page.
-fn channels(bank: Option<&Bank>) -> Vec<Channel> {
-    let bank = bank.map_or_else(
-        || Channel {
-            kind: ChannelKind::Bank,
-            name: "Your bank".to_owned(),
-            purpose: "The bank can warn others and ask for the page to be removed. Use the number \
-                      printed on your card or passbook."
-                .to_owned(),
-            phone: None,
-            email: None,
-            website: None,
-            source: None,
-        },
-        |bank| Channel {
-            kind: ChannelKind::Bank,
-            name: bank.name.to_owned(),
-            purpose: "The bank can warn others and ask for the page to be removed.".to_owned(),
-            phone: bank.fraud_phone.map(str::to_owned),
-            email: Some(bank.phishing_email.to_owned()),
-            website: Some(format!("https://www.{}", bank.domain)),
-            source: Some(bank.source.to_owned()),
-        },
-    );
-    let hosting = Channel {
-        kind: ChannelKind::Hosting,
-        name: "The company that hosts the page".to_owned(),
-        purpose: "Look the name up at ICANN, which does not open the page, and send the report to \
-                  the abuse contact it shows."
-            .to_owned(),
-        phone: None,
-        email: None,
-        website: Some("https://lookup.icann.org".to_owned()),
-        source: None,
-    };
-    std::iter::once(bank)
-        .chain(national_channels())
-        .chain(std::iter::once(hosting))
-        .collect()
-}
-
-fn line(field: &'static str, text: Option<String>) -> DomainResult<Option<String>> {
-    cleaned(field, text, NAME_MAX, false)
 }
 
 /// Trims the text and drops invisible characters, which can reorder or hide what a reader sees.
@@ -192,15 +126,10 @@ pub(crate) mod tests {
             bank: "sbi".to_owned(),
             received_at: "2026-12-22T09:30:00Z".parse().expect("a time"),
             arrival: Arrival::Sms,
-            sender: Some("VM-SBIKYC".to_owned()),
-            observations: vec![
-                Observation::AsksCode,
-                Observation::LooksLikeBank,
-                Observation::AsksCode,
-            ],
-            description: Some("It asked for my OTP. My card is 4111 1111 1111 1111.".to_owned()),
-            suspicion: Some("I think http://sbi-kyc.example copies the bank.".to_owned()),
-            keep_link_details: false,
+            note: Some(
+                "http://sbi-kyc.example asked for my OTP. My card is 4111 1111 1111 1111."
+                    .to_owned(),
+            ),
             screenshot: None,
         }
     }
@@ -217,37 +146,10 @@ pub(crate) mod tests {
             "hxxps://sbi-kyc[.]example/login?id=[removed]"
         );
         assert_eq!(
-            report.description.as_deref(),
-            Some("It asked for my OTP. My card is [card number removed].")
-        );
-        assert_eq!(
-            report.suspicion.as_deref(),
-            Some("I think hxxp://sbi-kyc[.]example copies the bank.")
-        );
-        assert_eq!(
-            report.observations,
-            [Observation::LooksLikeBank, Observation::AsksCode]
-        );
-        assert_eq!(
-            report.channels[0].email.as_deref(),
-            Some("report.phishing@sbi.co.in")
+            report.note.as_deref(),
+            Some("hxxp://sbi-kyc[.]example asked for my OTP. My card is [card number removed].")
         );
         assert!(!format!("{report:?}").contains("4111"));
-    }
-
-    #[test]
-    fn an_unknown_bank_gets_no_invented_contact() {
-        let report = Report::prepare(
-            Draft {
-                bank: "Example Bank".to_owned(),
-                ..draft()
-            },
-            now(),
-        )
-        .expect("a report");
-        assert_eq!(report.bank, "Example Bank");
-        assert_eq!(report.channels[0].email, None);
-        assert_eq!(report.channels[0].phone, None);
     }
 
     #[test]
@@ -276,17 +178,17 @@ pub(crate) mod tests {
             ),
             (
                 Draft {
-                    sender: Some("a".repeat(NAME_MAX + 1)),
+                    bank: "a".repeat(NAME_MAX + 1),
                     ..draft()
                 },
-                "sender",
+                "bank",
             ),
             (
                 Draft {
-                    description: Some("a".repeat(TEXT_MAX + 1)),
+                    note: Some("a".repeat(TEXT_MAX + 1)),
                     ..draft()
                 },
-                "description",
+                "note",
             ),
         ];
         for (draft, expected) in cases {
@@ -303,14 +205,14 @@ pub(crate) mod tests {
     fn drops_characters_that_reorder_text() {
         let report = Report::prepare(
             Draft {
-                sender: Some("SBI\u{202E}\nBank".to_owned()),
-                description: Some("one\r\ntwo\u{0007}".to_owned()),
+                bank: "My\u{202E}\nBank".to_owned(),
+                note: Some("one\r\ntwo\u{0007}".to_owned()),
                 ..draft()
             },
             now(),
         )
         .expect("a report");
-        assert_eq!(report.sender.as_deref(), Some("SBI Bank"));
-        assert_eq!(report.description.as_deref(), Some("one\ntwo"));
+        assert_eq!(report.bank, "My Bank");
+        assert_eq!(report.note.as_deref(), Some("one\ntwo"));
     }
 }

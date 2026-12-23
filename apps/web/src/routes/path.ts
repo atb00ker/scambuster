@@ -1,11 +1,6 @@
 const path = {
-  home: "/",
-  report: "/report",
-  reportDetails: "/report/details",
-  reportScreenshot: "/report/screenshot",
-  reportReview: "/report/review",
+  report: "/",
   help: "/help",
-  examples: "/examples",
   notFound: "*",
 };
 

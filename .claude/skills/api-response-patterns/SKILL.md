@@ -47,7 +47,6 @@ A composite details response (several named parts for one screen) is still a det
 | Action | 200/201 | `{ data: ActionPayload }` | `DetailsResponse<T>` | `detailsResponseSchema(data)` |
 | Delete | 204 | empty body | `StatusCode::NO_CONTENT` | none |
 | Health | 200 | flat `{ status }` | `HealthResponse` | `healthResponseSchema` |
-| File | 200 | the file, as an attachment | `routes/reports.rs` (`export`) | none |
 
 Envelopes live in [`packages/contracts/src/envelopes.rs`](../../../packages/contracts/src/envelopes.rs) and [`packages/contracts/ts/index.ts`](../../../packages/contracts/ts/index.ts). Full JSON examples: [examples.md](examples.md).
 

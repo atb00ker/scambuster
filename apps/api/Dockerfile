@@ -17,12 +17,16 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
         --target "$target" -p scambuster-api --no-default-features --bin server \
     && cp "target/$target/release/server" /server \
     && readelf -l -d /server > /server.elf \
-    && ! grep -Eq 'INTERP|NEEDED' /server.elf
+    && ! grep -Eq 'INTERP|NEEDED' /server.elf \
+    && mkdir /reports
 
 FROM scratch
 COPY --from=build --chmod=0555 /server /server
+# A new volume takes over the owner and mode of this folder.
+COPY --from=build --chown=10001:10001 --chmod=0700 /reports /reports
 
 USER 10001:10001
-ENV HOST=0.0.0.0 PORT=3000
+ENV HOST=0.0.0.0 PORT=3000 REPORTS_DIR=/reports
+VOLUME /reports
 EXPOSE 3000
 ENTRYPOINT ["/server"]

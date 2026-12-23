@@ -1,34 +1,31 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
 
 /*
  * Color tokens. Each is a light-dark() pair that follows the system scheme. Components use the
  * token utilities (bg-canvas, text-fg, border-line, ...) and never pick light or dark themselves.
  */
 @theme {
-  --color-canvas: light-dark(#fbf6f0, #151a1f);
-  --color-surface: light-dark(#ffffff, #1d242b);
-  --color-raised: light-dark(#f4eae1, #26303a);
-  --color-line: light-dark(#e3d5c8, #3a4753);
-  /* Edges of controls, which need more contrast than a divider. */
-  --color-edge: light-dark(#8d8379, #7f8d99);
+  --color-canvas: light-dark(#f7f3ee, #12171c);
+  --color-surface: light-dark(#ffffff, #1a2129);
+  --color-line: light-dark(#e4ddd5, #2c343c);
+  --color-field: light-dark(#8a8178, #6f7b86);
   --color-fg: light-dark(#22303b, #f1ece6);
-  --color-muted: light-dark(#55626d, #aab5be);
-  --color-accent: light-dark(#b4453b, #ee9088);
-  --color-accent-hover: light-dark(#98372e, #f4aca5);
-  --color-on-accent: light-dark(#ffffff, #22120f);
-  --color-tint: light-dark(#faeae6, #38282a);
-  --color-ok: light-dark(#1f6f4f, #7fd6ae);
-  --color-band: light-dark(#22303b, #0d1115);
-  --color-on-band: #f7f1ea;
+  --color-muted: light-dark(#5b6670, #a9b2ba);
+  --color-accent-strong: light-dark(#b0443a, #e27268);
+  --color-on-accent: light-dark(#ffffff, #12171c);
+  --color-accent-text: light-dark(#a33f36, #f2948a);
+  --color-ok: light-dark(#3b7253, #8cc7a6);
   --color-hook: #d9645a;
   --font-sans:
     "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
 :root {
   color-scheme: light dark;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-strong);
 }
 
 body {
@@ -36,6 +33,7 @@ body {
   background-color: var(--color-canvas);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  font-size: 1.0625rem;
   line-height: 1.55;
 }
 
@@ -46,55 +44,33 @@ h3 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-accent-text);
   outline-offset: 2px;
 }
 
 @layer components {
   .page-title {
-    @apply text-3xl leading-tight font-bold tracking-tight sm:text-4xl;
+    @apply text-[2.125rem] leading-[1.15] font-bold;
   }
 
   .section-title {
-    @apply text-xl leading-snug font-bold sm:text-2xl;
-  }
-
-  .panel {
-    @apply rounded-xl border border-line bg-surface p-5 sm:p-6;
+    @apply text-2xl leading-snug font-bold;
   }
 
   .text-link {
-    @apply font-semibold text-accent underline underline-offset-4 hover:text-accent-hover;
+    @apply font-bold text-accent-text underline underline-offset-3 hover:decoration-2;
   }
 
   .field-label {
-    @apply block font-semibold;
-  }
-
-  .field-hint {
-    @apply mt-1 text-sm text-muted;
+    @apply block font-bold;
   }
 
   .field-input {
-    @apply mt-2 block min-h-12 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-base text-fg placeholder:text-muted aria-invalid:border-2 aria-invalid:border-accent;
+    @apply mt-2 block min-h-13 w-full rounded-lg border border-field bg-surface px-3.5 py-3 text-fg aria-invalid:border-2 aria-invalid:border-accent-strong;
   }
 
   .field-error {
-    @apply mt-2 font-semibold text-accent;
-  }
-
-  /* A radio or checkbox drawn as a card. The input stays visible and focusable. */
-  .choice {
-    @apply flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-edge bg-surface px-3.5 py-2.5 hover:bg-raised has-checked:border-accent has-checked:bg-tint has-checked:font-semibold;
-
-    & > input {
-      @apply size-5 shrink-0;
-    }
-  }
-
-  /* An address or message from a scam. Always plain text, never a link. */
-  .specimen {
-    @apply font-mono text-[0.95em] wrap-anywhere;
+    @apply mt-2 font-bold text-accent-text;
   }
 }
 

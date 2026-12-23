@@ -12,13 +12,14 @@
 
 </div>
 
-Scambuster helps people in India who receive a link to a fake bank page. It turns what they noticed into a report without private details, and shows who to tell and what to do next.
+Scambuster helps people in India who receive a link to a fake bank page. They fill in one form, press Submit, and see what to do next and every official place to report the link.
 
-- It never opens the reported address and never sends a report by itself.
-- It stores nothing and needs no account.
-- It never says that a page is confirmed fraud. Only the bank or an authority can.
+- It never opens the reported address.
+- It needs no account. Private details such as card numbers and codes are removed before a report is stored.
+- Only the person who runs it can read the reports, and they are deleted after 90 days.
+- It never says that a page is confirmed fraud, or that a bank or the police have the report.
 
-The API is built. The web app is a skeleton: the screens are tracked in [#5](https://github.com/atb00ker/scambuster/issues/5) and [#6](https://github.com/atb00ker/scambuster/issues/6). Scambuster is a personal project and is not affiliated with any bank or authority.
+Scambuster is a personal project and is not affiliated with any bank or authority.
 
 **Lost money or shared bank details?** Call your bank on the number printed on your card, then call 1930 or use [cybercrime.gov.in](https://cybercrime.gov.in).
 
@@ -37,24 +38,23 @@ Swagger UI is at <http://localhost:3000/ui> in `local`.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/v1/banks` | Banks with a verified website and phishing contact |
-| `GET /api/v1/guidance` | Next steps for each situation, official channels, and what "suspected" and "confirmed" mean |
-| `GET /api/v1/demonstrations` | Fictional examples, each with a report that can be tried |
-| `POST /api/v1/reports/preview` | Cleans what the person entered and returns the report to review |
-| `POST /api/v1/reports/export` | Returns the reviewed report as text or as one HTML file |
+| `GET /api/v1/guidance` | Banks for the form, official channels, next steps, and how long reports are kept |
+| `POST /api/v1/reports` | Cleans and stores a report, and answers with who else to tell |
 | `GET /health` | Liveness |
+
+No route returns a stored report. To read them, open the files in the folder set by `REPORTS_DIR` (`.run/reports` in development).
 
 Try it with a fictional page:
 
 ```bash
-curl -s http://localhost:3000/api/v1/reports/preview \
+curl -s http://localhost:3000/api/v1/reports \
   -H 'Content-Type: application/json' \
   -d '{
     "link": "https://examplebank-kyc.example/login?id=77",
     "bank": "Example Bank",
     "receivedAt": "2026-12-22T15:00:00+05:30",
     "arrival": "sms",
-    "description": "It asked for my OTP."
+    "note": "It asked for my OTP."
   }'
 ```
 
@@ -64,8 +64,9 @@ curl -s http://localhost:3000/api/v1/reports/preview \
 | --- | --- | --- |
 | `apps/api` | `scambuster-api` | axum server, composition root, routes |
 | `apps/web` | `@scambuster/web` | Rsbuild and React Router web app |
-| `packages/core` | `scambuster-core` | [Domains](./packages/core/src/domains/README.md): reports, links, privacy, guidance, banks, examples |
+| `packages/core` | `scambuster-core` | [Domains](./packages/core/src/domains/README.md): reports, links, privacy, guidance, banks |
 | `packages/images` | `scambuster-images` | Rebuilds screenshots without metadata and paints over hidden areas |
+| `packages/storage` | `scambuster-storage` | Keeps submitted reports as private files |
 | `packages/contracts` | `scambuster-contracts`, `@scambuster/contracts` | DTOs, OpenAPI schemas, TypeScript bindings, Zod schemas |
 | `packages/middleware` | `scambuster-middleware` | CORS, errors, request id, request log |
 | `packages/logger` | `scambuster-logger` | Log output |

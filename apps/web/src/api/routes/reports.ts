@@ -1,25 +1,15 @@
 import {
   detailsResponseSchema,
-  type ExportFormat,
-  type ExportRequest,
-  type ReportDto,
   type ReportRequest,
-  reportSchema,
+  type SubmittedDto,
+  submittedSchema,
 } from "@scambuster/contracts";
-import { apiFetch, apiRequest } from "@web/api/client";
+import { apiFetch } from "@web/api/client";
 import API from "@web/api/endpoints";
 
-const previewResponse = detailsResponseSchema(reportSchema);
+const submittedResponse = detailsResponseSchema(submittedSchema);
 
-export async function previewReport(
-  report: ReportRequest,
-  signal: AbortSignal
-): Promise<ReportDto> {
-  return (await apiFetch(API.preview, previewResponse, { body: report, signal })).data;
-}
-
-/** The report as a file. Call it only after the person has read the preview. */
-export async function exportReport(report: ReportRequest, format: ExportFormat): Promise<Blob> {
-  const body: ExportRequest = { report, format, reviewed: true };
-  return (await apiRequest(API.export, { body })).blob();
+/** Resolves only once the server has stored the report. */
+export async function submitReport(report: ReportRequest): Promise<SubmittedDto> {
+  return (await apiFetch(API.reports, submittedResponse, { body: report })).data;
 }

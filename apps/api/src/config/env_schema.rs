@@ -1,5 +1,7 @@
 //! API configuration parsed from environment variables. See `docs/env.md`.
 
+use std::path::PathBuf;
+
 use scambuster_core::{Environment, LogLevel};
 use scambuster_middleware::origin;
 
@@ -13,6 +15,8 @@ pub struct AppConfig {
     pub log_level: LogLevel,
     /// Exact origins browsers may call the API from, besides localhost in `local`.
     pub cors_allowed_origins: Vec<String>,
+    /// The private folder for submitted reports.
+    pub reports_dir: PathBuf,
 }
 
 impl AppConfig {
@@ -33,6 +37,11 @@ impl AppConfig {
             .filter_map(|entry| origin(entry))
             .collect();
 
+        let reports_dir = parser.optional("REPORTS_DIR").unwrap_or_else(|| {
+            parser.reject("REPORTS_DIR");
+            String::new()
+        });
+
         if port == 0 {
             parser.reject("PORT");
         }
@@ -48,6 +57,7 @@ impl AppConfig {
             port,
             log_level,
             cors_allowed_origins,
+            reports_dir: reports_dir.into(),
         })
     }
 }
@@ -74,7 +84,11 @@ mod tests {
 
     #[test]
     fn applies_defaults() {
-        let config = AppConfig::parse(&env(&[("ENVIRONMENT", "local")])).expect("valid");
+        let config = AppConfig::parse(&env(&[
+            ("ENVIRONMENT", "local"),
+            ("REPORTS_DIR", "reports"),
+        ]))
+        .expect("valid");
         assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 3000);
         assert_eq!(config.log_level, LogLevel::Info);
@@ -89,13 +103,17 @@ mod tests {
             ("LOG_LEVEL", "loud"),
         ]))
         .expect_err("invalid");
-        assert_eq!(error.fields, vec!["ENVIRONMENT", "PORT", "LOG_LEVEL"]);
+        assert_eq!(
+            error.fields,
+            vec!["ENVIRONMENT", "PORT", "LOG_LEVEL", "REPORTS_DIR"]
+        );
     }
 
     #[test]
     fn splits_cors_origins() {
         let config = AppConfig::parse(&env(&[
             ("ENVIRONMENT", "local"),
+            ("REPORTS_DIR", "reports"),
             (
                 "CORS_ALLOWED_ORIGINS",
                 "https://app.example.com, tauri://localhost,",
@@ -112,6 +130,7 @@ mod tests {
     fn refuses_cors_entries_that_are_not_origins() {
         let error = AppConfig::parse(&env(&[
             ("ENVIRONMENT", "local"),
+            ("REPORTS_DIR", "reports"),
             (
                 "CORS_ALLOWED_ORIGINS",
                 "https://app.example.com,.example.org",

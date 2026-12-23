@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Replaced by [ADR-005](./005-reports-kept-for-the-owner.md)
 
 ## Context
 

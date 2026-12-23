@@ -25,8 +25,8 @@ export const ErrorView: FC<ErrorViewProps> = ({ onRetry }) => {
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <Button onClick={onRetry}>Try Again</Button>
         {/* A full load: moving to another page alone would keep this view open. */}
-        <Button onClick={() => window.location.assign(path.home)} variant="secondary">
-          Go Home
+        <Button onClick={() => window.location.assign(path.report)} variant="secondary">
+          Report A Link
         </Button>
       </div>
     </CenteredPage>

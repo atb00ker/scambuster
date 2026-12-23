@@ -19,7 +19,7 @@ Follow the [layering decision](../../../docs/adr/001-domain-driven-design.md) an
 
 ## 2. Adapter
 
-Implement a port in its own crate under `packages/`, as `packages/images` does. Fail with `DomainError::internal("<crate>.<area>.<outcome>", error)` for faults of the server. Add a rule to `boundaries.config.mjs`. Storage needs a decision that replaces [ADR-002](../../../docs/adr/002-no-accounts-and-nothing-stored.md) first.
+Implement a port in its own crate under `packages/`, as `packages/images` and `packages/storage` do. Fail with `DomainError::internal("<crate>.<area>.<outcome>", error)` for faults of the server. Add a rule to `boundaries.config.mjs`. `packages/storage` keeps reports as files; storing anything else needs a decision next to [ADR-005](../../../docs/adr/005-reports-kept-for-the-owner.md) first.
 
 ## 3. Contract
 

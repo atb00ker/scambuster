@@ -3,6 +3,7 @@
 use std::process::ExitCode;
 
 use scambuster_api::helpers::bootstrap::ApiContext;
+use scambuster_api::helpers::expiry::delete_expired_reports;
 use scambuster_api::helpers::serve::{Limits, serve as serve_app};
 use scambuster_core::BoxError;
 use tokio::net::TcpListener;
@@ -33,7 +34,11 @@ async fn main() -> ExitCode {
 }
 
 async fn serve(context: ApiContext) -> Result<(), BoxError> {
-    let ApiContext { config, app } = context;
+    let ApiContext {
+        config,
+        reports,
+        app,
+    } = context;
     let listener = TcpListener::bind((config.host.as_str(), config.port)).await?;
     tracing::info!(
         host = config.host,
@@ -42,6 +47,7 @@ async fn serve(context: ApiContext) -> Result<(), BoxError> {
         "api.server.listening"
     );
 
+    tokio::spawn(delete_expired_reports(reports));
     serve_app(listener, app, Limits::default(), shutdown()).await?;
 
     tracing::info!("api.server.stopped");

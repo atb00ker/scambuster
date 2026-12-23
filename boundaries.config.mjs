@@ -23,6 +23,7 @@ export default {
         "scambuster-images",
         "scambuster-logger",
         "scambuster-middleware",
+        "scambuster-storage",
         "axum",
         "hyper",
         "image",
@@ -49,11 +50,27 @@ export default {
       ],
     },
     {
+      name: "storage-only-core",
+      severity: "error",
+      comment:
+        "packages/storage implements a core port and must not depend on apps, contracts, or HTTP",
+      from: "scambuster-storage",
+      to: [
+        "scambuster-api",
+        "scambuster-contracts",
+        "scambuster-images",
+        "scambuster-middleware",
+        "axum",
+        "hyper",
+        "utoipa",
+      ],
+    },
+    {
       name: "middleware-no-adapters",
       severity: "error",
-      comment: "packages/middleware must not depend on packages/images or apps",
+      comment: "packages/middleware must not depend on other adapters or apps",
       from: "scambuster-middleware",
-      to: ["scambuster-api", "scambuster-images"],
+      to: ["scambuster-api", "scambuster-images", "scambuster-storage"],
     },
     {
       name: "logger-only-core",

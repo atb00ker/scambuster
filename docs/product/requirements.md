@@ -1,17 +1,15 @@
 ## The product
 
-Scambuster is a proposed personal project for reducing the harm of bank impersonation in India. The product scope here is a defensive reporting and education flow: help someone recognize a suspicious page, preserve useful evidence without exposing account details, and get the report to someone authorized to act.
+Scambuster is a proposed personal project for reducing the harm of bank impersonation in India. The product scope here is a defensive reporting and education flow: take in a report about a suspicious page without exposing account details, and point the person to those authorized to act.
 
 ## Reporter experience
 
-- A person who receives a suspicious link can provide the URL, alleged bank name, time and how it reached them. Let them optionally add a screenshot or short description without requiring that they visit the site again. Give a clear warning not to enter credentials, OTPs or banking details.
-- Help the reporter identify what is observed versus suspected. Preserve sufficient context for review while allowing redaction. Do not declare a site malicious solely because an automated check guessed so, and do not publish sensitive submissions to other users.
-- Produce a concise report the user can review and send to the bank, hosting provider or appropriate reporting authority. Give plain-language next steps for someone who already entered account data, including using the bank’s official contact channels. Do not claim a report has been filed or that a site has been taken down unless that is known.
-
-### Additional project details
-
-- Use the Scambuster personal repository. Provide a simple web intake for a suspected phishing URL such as an SBI impersonation. Let users capture the claimed brand, time, a brief description and optional redacted evidence without collecting bank credentials, OTPs or real customer data.
-- Produce a report the user can review and send to the bank, hosting provider or relevant reporting authority. Provide basic victim guidance. For demonstrations, use synthetic records only in a local fixture you control.
+- A person who receives a suspicious link fills in one form: the link, the bank it pretends to be, how it reached them and when. A note and a screenshot are optional. They never have to visit the site again. The form warns them not to type a password, OTP or card number.
+- Submit stores the report and opens a thank you page. There is no preview, email, copy or download step.
+- The second page says what to do next in plain language: call 1930 after losing money, every official place to report the link with the bank first, and steps for someone who shared details, installed an app or opened the link. Get Help opens it without a report.
+- Only the owner can read submitted reports. Private details are removed before storing, and reports are deleted after a set time. Never publish them to other users.
+- Do not declare a site malicious because an automated check guessed so. Do not claim that a bank or an authority has a report, or that a site has been taken down.
+- It is a website only, and works on phones.
 
 ## Scope and validation
 
@@ -19,7 +17,7 @@ Scambuster is a proposed personal project for reducing the harm of bank imperson
 
 - The original third-party form automation and service-disruption proposal is out of scope. Do not automate submissions or interactions with suspected sites.
 
-No automated interactions with suspected sites, repeated submissions or service disruption. Use synthetic examples only on local or owned fixtures for demonstrations. A useful first test is a fictional bank impersonation example: a reporter can produce a redacted report and find the next safe step without visiting the page or providing any real account information.
+No automated interactions with suspected sites, repeated submissions or service disruption. Use synthetic data only in tests. A useful first test is a fictional bank impersonation: a reporter can submit a report and find the next safe step without visiting the page or providing any real account information.
 
 ## Licensing
 

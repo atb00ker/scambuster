@@ -8,7 +8,8 @@ export default defineConfig({
     title: "Scambuster",
     meta: {
       "color-scheme": "light dark",
-      description: "Prepare a report about a suspected fake bank page, without opening it.",
+      description:
+        "Report a fake bank link in India without opening it, and find out who else to tell.",
       // Reports are private, so no other website learns that the person came from here.
       referrer: "no-referrer",
     },

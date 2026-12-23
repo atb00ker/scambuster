@@ -1,7 +1,7 @@
 meta {
-  name: 02-01 Guidance
+  name: 02-00 Guidance
   type: http
-  seq: 2
+  seq: 1
 }
 
 get {
@@ -12,13 +12,14 @@ get {
 
 assert {
   res.status: eq 200
+  res.body.data.banks: isArray
   res.body.data.guides: isArray
   res.body.data.channels: isArray
-  res.body.data.meanings: isArray
+  res.body.data.daysKept: eq 90
 }
 
 docs {
   **Endpoint:** `GET /api/v1/guidance`
 
-  **This test verifies:** guides, channels and meanings come in one response.
+  **This test verifies:** everything the pages show comes in one response.
 }

@@ -15,12 +15,8 @@ pub mod report;
 
 pub use crate::envelopes::{DetailsResponse, ListResponse};
 pub use crate::error::ErrorResponse;
-pub use crate::guidance::{
-    BankDto, ChannelDto, ChannelKindDto, DemonstrationDto, GuidanceDto, GuideDto, MeaningDto,
-    SituationDto,
-};
+pub use crate::guidance::{BankDto, ChannelDto, ContactDto, GuidanceDto, GuideDto};
 pub use crate::health::{HealthResponse, RootResponse};
 pub use crate::report::{
-    ArrivalDto, ClueDto, ClueKindDto, ExportFormat, ExportRequest, HiddenAreaDto, ObservationDto,
-    ReportDto, ReportRequest, ScreenshotDto, ScreenshotRequest,
+    ArrivalDto, HiddenAreaDto, ReportRequest, ScreenshotRequest, SubmittedDto,
 };
