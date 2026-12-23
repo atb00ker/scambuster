@@ -1,4 +1,16 @@
+<!-- markdownlint-disable MD033 MD041 -->
+
+<div align="center">
+
+<img src="docs/brand/logo/svg/scambuster-icon.svg" width="88" height="88" alt="" />
+
 # Scambuster
+
+[![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+
+</div>
 
 Scambuster helps people in India who receive a link to a fake bank page. It turns what they noticed into a report without private details, and shows who to tell and what to do next.
 

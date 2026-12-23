@@ -1,0 +1,15 @@
+/* Scambuster palette */
+:root{color-scheme:light dark;
+  --sb-canvas:light-dark(#F7F3EE,#12171C);
+  --sb-surface:light-dark(#FFFFFF,#1A2129);
+  --sb-line:light-dark(#E4DDD5,#2C343C);
+  --sb-fg:light-dark(#22303B,#F1ECE6);
+  --sb-muted:light-dark(#5B6670,#A9B2BA);
+  --sb-accent:light-dark(#D9645A,#E27268);
+  --sb-accent-strong:light-dark(#B0443A,#E27268);
+  --sb-on-accent:light-dark(#FFFFFF,#12171C);
+  --sb-accent-text:light-dark(#A33F36,#F2948A);
+  --sb-observed:light-dark(#2E5B78,#8DB9D6);
+  --sb-ok:light-dark(#3B7253,#8CC7A6);
+  --sb-paper:light-dark(#FFF8F2,#FFF8F2);
+}
