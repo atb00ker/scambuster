@@ -63,6 +63,6 @@ Atkinson Hyperlegible (headings, body, wordmark), made by the Braille Institute 
 - Use the files as they are: no stretching, rotating, outlines, shadows or gradients.
 - In text, write "Scambuster" with a capital S.
 
-## Trademark
+## Branding Permissions
 
-The Scambuster™ name and logo are trademarks of this project. The repository's license does not cover them or the image files in this folder, and nobody may use them for another project. See [TRADEMARKS.md](../../TRADEMARKS.md).
+See [BRANDING.md](../../BRANDING.md) for logo and icon reuse, including in forks.
