@@ -31,6 +31,7 @@ pub enum HttpError {
         status: StatusCode,
         /// Boxed to keep every handler's `Result` small.
         body: Box<ErrorResponse>,
+        rejection_kind: Option<&'static str>,
     },
 }
 
@@ -39,6 +40,23 @@ impl HttpError {
         Self::Status {
             status,
             body: Box::new(ErrorResponse::new(message, code)),
+            rejection_kind: None,
+        }
+    }
+
+    pub(crate) fn rejection(
+        status: StatusCode,
+        message: &'static str,
+        code: &'static str,
+        kind: &'static str,
+        field: Option<&'static str>,
+    ) -> Self {
+        let mut body = ErrorResponse::new(message, code);
+        body.field = field.map(str::to_owned);
+        Self::Status {
+            status,
+            body: Box::new(body),
+            rejection_kind: Some(kind),
         }
     }
 }
@@ -53,7 +71,7 @@ impl IntoResponse for HttpError {
     fn into_response(self) -> Response {
         let (status, mut body) = match &self {
             Self::Domain(error) => (status_code(error), format_error(error)),
-            Self::Status { status, body } => (*status, body.as_ref().clone()),
+            Self::Status { status, body, .. } => (*status, body.as_ref().clone()),
         };
         body.request_id = request_id::current();
         log(&self, status, &body);
@@ -109,6 +127,10 @@ fn log(error: &HttpError, status: StatusCode, body: &ErrorResponse) {
     let status_code = status.as_u16();
     let code = body.code.as_deref();
     let request_id = body.request_id.as_deref();
+    let rejection_kind = match error {
+        HttpError::Status { rejection_kind, .. } => *rejection_kind,
+        HttpError::Domain(_) => None,
+    };
 
     if status.is_server_error() {
         let (reason, source) = match error {
@@ -122,15 +144,19 @@ fn log(error: &HttpError, status: StatusCode, body: &ErrorResponse) {
             code,
             reason,
             source,
+            rejection_kind,
             request_id,
             "middleware.error.internal"
         );
     } else {
-        // The message can repeat what the person typed (serde quotes unknown values), so it stays out.
+        let field = body.field.as_deref().or_else(|| {
+            (rejection_kind.is_some_and(|kind| kind.starts_with("json-"))).then_some("body")
+        });
         tracing::warn!(
             status = status_code,
             code,
-            field = body.field,
+            field,
+            rejection_kind,
             request_id,
             "middleware.error.client"
         );

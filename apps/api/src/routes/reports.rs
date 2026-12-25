@@ -6,7 +6,8 @@ use axum::extract::{DefaultBodyLimit, State};
 use axum::http::StatusCode;
 use jiff::Timestamp;
 use scambuster_contracts::{DetailsResponse, ErrorResponse, ReportRequest, SubmittedDto};
-use scambuster_middleware::{HttpError, JsonBody};
+use scambuster_middleware::{HttpError, JsonBody, JsonFields};
+use serde::Deserialize;
 use tower::limit::GlobalConcurrencyLimitLayer;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -19,6 +20,21 @@ const BODY_MAX: usize = 7 * 1024 * 1024 + 64 * 1024;
 /// Reports read or stored at once. Each can hold about 15 MB, so this bounds the memory; others wait
 /// and end with `408` at the request deadline.
 const CONCURRENT_MAX: usize = 20;
+
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub(super) struct ReportBody(ReportRequest);
+
+impl JsonFields for ReportBody {
+    const FIELDS: &'static [&'static str] = &[
+        "link",
+        "bank",
+        "receivedAt",
+        "arrival",
+        "note",
+        "screenshot",
+    ];
+}
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -39,9 +55,9 @@ pub fn router() -> OpenApiRouter<AppState> {
         (status = UNPROCESSABLE_ENTITY, description = "The store is full", body = ErrorResponse)
     )
 )]
-pub async fn submit(
+pub(super) async fn submit(
     State(state): State<AppState>,
-    JsonBody(request): JsonBody<ReportRequest>,
+    JsonBody(ReportBody(request)): JsonBody<ReportBody>,
 ) -> Result<(StatusCode, Json<DetailsResponse<SubmittedDto>>), HttpError> {
     let draft = convert::draft(request)?;
     let submitted = state.reports.submit(draft, Timestamp::now()).await?;
@@ -140,6 +156,22 @@ mod tests {
         let response = post(app, REPORTS, &request()).await;
         assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(response.body["data"], Value::Null);
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_screenshot_values_without_echoing_them() {
+        let request = with(
+            "screenshot",
+            json!({ "data": "", "hiddenAreas": [{ "left": "private-value", "top": 0, "width": 8, "height": 8 }] }),
+        );
+        let (app, store) = app_and_store();
+        let response = post(app, REPORTS, &request).await;
+
+        assert_eq!(response.status, StatusCode::BAD_REQUEST);
+        assert_eq!(response.body["code"], "VALIDATION_ERROR");
+        assert_eq!(response.body["field"], "screenshot");
+        assert!(!response.body.to_string().contains("private-value"));
+        assert!(store.reports().is_empty());
     }
 
     #[tokio::test]

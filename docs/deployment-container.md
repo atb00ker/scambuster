@@ -47,3 +47,6 @@ PUBLIC_API_URL=https://api.example.com pnpm --filter @scambuster/web build
 ```
 
 Serve `apps/web/dist` from a static host with a fallback to `index.html`. Add its origin to `CORS_ALLOWED_ORIGINS`.
+
+If the web app and API share an origin, build without `PUBLIC_API_URL` and route `/api/v1/`
+to the API before the static host's fallback.
