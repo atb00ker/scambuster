@@ -28,4 +28,4 @@ The server has no secrets. Every route is open, and `/doc` and `/ui` exist only 
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `PUBLIC_API_URL` | No | `http://localhost:3000` | Base URL for API requests from the browser (inlined at build time) |
+| `PUBLIC_API_URL` | No | `http://localhost:3000` in development, page origin in production | Base URL for API requests from the browser (inlined at build time). An unset or blank value uses the default. |

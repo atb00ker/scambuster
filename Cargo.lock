@@ -815,6 +815,7 @@ dependencies = [
  "scambuster-logger",
  "scambuster-middleware",
  "scambuster-storage",
+ "serde",
  "serde_json",
  "thiserror",
  "tokio",
@@ -880,10 +881,12 @@ dependencies = [
  "scambuster-core",
  "serde",
  "serde_json",
+ "serde_path_to_error",
  "tokio",
  "tower",
  "tower-http",
  "tracing",
+ "tracing-subscriber",
  "uuid",
 ]
 

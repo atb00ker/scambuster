@@ -25,6 +25,7 @@ scambuster-images = { workspace = true }
 scambuster-logger = { workspace = true }
 scambuster-middleware = { workspace = true }
 scambuster-storage = { workspace = true }
+serde = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true, features = ["limit", "util"] }

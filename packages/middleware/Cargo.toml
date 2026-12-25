@@ -12,6 +12,8 @@ axum = { workspace = true }
 scambuster-contracts = { workspace = true }
 scambuster-core = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
+serde_path_to_error = { workspace = true }
 tokio = { workspace = true }
 tower-http = { workspace = true, features = ["catch-panic", "cors"] }
 tracing = { workspace = true }
@@ -19,10 +21,10 @@ uuid = { workspace = true, features = ["v4"] }
 
 [dev-dependencies]
 http-body-util = { workspace = true }
-serde_json = { workspace = true }
 # `start_paused` for the deadline tests.
 tokio = { workspace = true, features = ["test-util"] }
 tower = { workspace = true, features = ["util"] }
+tracing-subscriber = { workspace = true }
 
 [lints]
 workspace = true
