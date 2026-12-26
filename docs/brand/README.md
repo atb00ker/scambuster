@@ -4,11 +4,13 @@ The brand for **Scambuster**, which helps people in India report fake bank links
 
 The logo is **Specimen Jar**: a phishing hook kept under a glass jar. You study and record the bait without touching it. The jar is ink, the hook is Soft Sindoor red.
 
+The main logo is the jar on its own, with no box behind it (`scambuster-mark`). The square `scambuster-icon` is kept for places where a website or app needs a square.
+
 ## What's Inside
 
 - `logo/svg` and `logo/png`: every form of the logo.
-  - `scambuster-icon`: the jar on its paper tile, the default app icon. `-dark` is the ink tile, `-on-dark` lifts the tile to #2A343E for very dark backgrounds.
-  - `scambuster-mark`: the jar alone on transparent. `-white` turns the jar light for dark backgrounds (the hook stays red).
+  - `scambuster-mark`: the main logo, the jar alone on transparent. `-white` turns the jar light for dark backgrounds (the hook stays red).
+  - `scambuster-icon`: the square version, the jar on a paper tile, for websites and apps that need a square. `-dark` is the ink tile, `-on-dark` lifts the tile to #2A343E for very dark backgrounds.
   - `scambuster-lockup`: jar plus wordmark. Use this wherever there is room. `-white` is for dark backgrounds.
   - `scambuster-wordmark`: "Scambuster" alone, in Atkinson Hyperlegible Bold converted to outlines (no font needed). `-white` is for dark backgrounds.
   - `scambuster-monochrome`: one colour on transparent, for themed icons, pinned tabs and print. `-white` is for dark backgrounds.
@@ -59,7 +61,7 @@ Atkinson Hyperlegible (headings, body, wordmark), made by the Braille Institute 
 - Clear space around the icon is at least a quarter of its width; around a lockup, the height of the "S".
 - Smallest sizes: icon 16 px (use the favicon files at 32 px and below), lockup 120 px wide.
 - Only the hook is red. Keep the jar closed and the hook inside it; don't add a fish, a bank or a lock.
-- On light backgrounds use the paper icon and ink lockup; on dark backgrounds use the dark or on-dark icon and the `-white` files.
+- Use the box-free mark or lockup by default, with the `-white` files on dark backgrounds. Where a square is needed, use the paper icon on light backgrounds and the dark or on-dark icon on dark ones.
 - Use the files as they are: no stretching, rotating, outlines, shadows or gradients.
 - In text, write "Scambuster" with a capital S.
 
